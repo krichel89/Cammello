@@ -152,11 +152,12 @@ finally:
 from cammello.constants import __version__
 root = os.path.dirname(os.path.dirname(langcodes.__file__))
 rel_sh = open(os.path.join(root, 'release.sh'), encoding='utf-8').read()
-check('release.sh matches constants.py',
-      f'VERSION="{__version__}"' in rel_sh, __version__)
+check('release.sh reads constants.py (0.19.1: generic)',
+      'cammello/constants.py' in rel_sh and 'VERSION="0.' not in rel_sh,
+      __version__)
 notes = 'notes_' + __version__.replace('.', '') + '.md'
 check('and points at notes that exist',
-      f'NOTES_FILE="{notes}"' in rel_sh
+      'NOTES_FILE="notes_${VERSION//./}.md"' in rel_sh
       and os.path.exists(os.path.join(root, notes)), notes)
 # 0.17.0: the release may be EITHER kind - what must hold is that
 # is_stable() agrees with the version rule (minor parity), not that every

@@ -116,11 +116,14 @@ from cammello.constants import __version__
 # What must hold is that the three places AGREE.
 root = os.path.dirname(os.path.dirname(categories.__file__))
 rel = open(os.path.join(root, 'release.sh'), encoding='utf-8').read()
-check('release.sh carries the current version',
-      f'VERSION="{__version__}"' in rel, __version__)
+# 0.19.1: release.sh is generic - it READS the version from constants.py
+# and derives the notes name, so nothing in it can be forgotten at a bump.
+check('release.sh reads the version from constants.py',
+      'cammello/constants.py' in rel and '__version__' in rel
+      and 'VERSION="0.' not in rel, __version__)
 _notes = 'notes_' + __version__.replace('.', '') + '.md'
-check('and points at the matching notes',
-      f'NOTES_FILE="{_notes}"' in rel, _notes)
+check('and derives the notes name the way the notes are named',
+      'NOTES_FILE="notes_${VERSION//./}.md"' in rel, _notes)
 check('the notes exist', os.path.exists(os.path.join(root, _notes)))
 
 print()

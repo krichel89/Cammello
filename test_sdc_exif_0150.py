@@ -202,11 +202,12 @@ root = os.path.dirname(os.path.dirname(workers_mod.__file__))
 rel_path = os.path.join(root, 'release.sh')
 if os.path.exists(rel_path):
     rel = open(rel_path, encoding='utf-8').read()
-    check('release.sh carries the current version',
-          f'VERSION="{__version__}"' in rel, __version__)
+    check('release.sh reads the version from constants.py (0.19.1)',
+          'cammello/constants.py' in rel and 'VERSION="0.' not in rel,
+          __version__)
     notes = 'notes_' + __version__.replace('.', '') + '.md'
-    check('release.sh points at the matching notes',
-          f'NOTES_FILE="{notes}"' in rel, notes)
+    check('release.sh derives the notes name',
+          'NOTES_FILE="notes_${VERSION//./}.md"' in rel, notes)
     check('and those notes exist', os.path.exists(os.path.join(root, notes)))
 
 print()
