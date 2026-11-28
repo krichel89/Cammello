@@ -100,10 +100,11 @@ for pair in ("'exposure_time', 'P6757', 'Q11574'",
              "'iso', 'P6789', None",
              "'focal_length', 'P2151', 'Q174789'"):
     check(f'worker maps ({pair.split(",")[0].strip()})', pair in src)
+# 0.18.34: asked of the helper that shapes the values, not of the source.
+from cammello.api import MediaWikiApi as _Api              # noqa: E402
 check('the API layer shapes quantity claims',
-      "value[0] == 'quantity'" in open(
-          os.path.join(os.path.dirname(workers_mod.__file__), 'api.py'),
-          encoding='utf-8').read())
+      _Api._datavalue(('quantity', 400, None))
+      == {'type': 'quantity', 'value': {'amount': '+400', 'unit': '1'}})
 
 # ── the settings switch ──────────────────────────────────────────────────────
 check('the settings page offers the capture switch',
@@ -153,8 +154,11 @@ for needle in ("camera_map.camera_qid", "camera_map.lens_qid",
           needle)
 asrc = open(os.path.join(os.path.dirname(workers_mod.__file__),
                          'api.py'), encoding='utf-8').read()
-check('the API shapes time claims', "value[0] == 'time'" in asrc)
-check('the API shapes string claims', "value[0] == 'string'" in asrc)
+check('the API shapes time claims',
+      _Api._datavalue(('time', '2026-02-14'))['type'] == 'time')
+check('the API shapes string claims',
+      _Api._datavalue(('string', 'image/jpeg'))
+      == {'type': 'string', 'value': 'image/jpeg'})
 check('day precision for inception', "'precision': 11" in asrc)
 
 # ── the upload sends the EDITED copy (0.15.0) ────────────────────────────────

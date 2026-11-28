@@ -11,6 +11,7 @@ Design decisions (provisional, agreed defaults - easy to change):
     what stock agencies expect for non-ASCII captions (verified by roundtrip,
     not against agency documentation - their specs are not public).
 """
+import html
 import logging
 import os
 import re
@@ -19,6 +20,7 @@ import shutil
 from .constants import *
 from . import native_exec
 from . import native_ops
+from .culling import read_xmp_text, write_text_atomic
 
 # RAW/DNG extensions exiv2 must never open (its parser has crashed on real
 # camera files). Kept in sync with previews._RAW_EXTS by test_iptc.
@@ -203,20 +205,21 @@ def _sidecar_read_xmp(path):
                   text, re.S)
     if m:
         names = re.findall(r'<rdf:li[^>]*>(.*?)</rdf:li>', m.group(1), re.S)
-        names = [n.strip() for n in names if n.strip()]
+        # 0.18.34: XML text - "&amp;" in the file is "&" for the user.
+        names = [html.unescape(n.strip()) for n in names if n.strip()]
         if names:
             out[PERSON_XMP] = names
     # Event: lang-alt (rdf:Alt with xml:lang) or a plain attribute.
     m = re.search(r'<Iptc4xmpExt:Event>(.*?)</Iptc4xmpExt:Event>', text, re.S)
     if m:
         li = re.search(r'<rdf:li[^>]*>(.*?)</rdf:li>', m.group(1), re.S)
-        val = (li.group(1) if li else m.group(1)).strip()
+        val = html.unescape((li.group(1) if li else m.group(1)).strip())
         if val:
             out[EVENT_XMP] = {'lang="x-default"': val}
     else:
         m = re.search(r'Iptc4xmpExt:Event\s*=\s*"([^"]*)"', text)
         if m and m.group(1).strip():
-            out[EVENT_XMP] = m.group(1).strip()
+            out[EVENT_XMP] = html.unescape(m.group(1).strip())
     return out
 
 
@@ -226,10 +229,15 @@ def _sidecar_write_xmp(path, payload):
     Counterpart to _sidecar_read_xmp - same reason: exiv2 crashes on
     sidecars under Windows. Only the two keys Cammello manages are touched;
     everything else in the packet is preserved.
+
+    0.18.34: values are XML-escaped (a person "Simon & Garfunkel" made the
+    whole sidecar - Lightroom's develop settings included - unreadable for
+    the Adobe XMP Toolkit), the file is read strictly as UTF-8 and written
+    atomically, and an Event in ATTRIBUTE form is removed before the
+    element is added, so the property never appears twice.
     """
     if os.path.exists(path):
-        with open(path, 'r', encoding='utf-8', errors='replace') as f:
-            text = f.read()
+        text = read_xmp_text(path)
     else:
         text = XMP_SKELETON
 
@@ -248,7 +256,7 @@ def _sidecar_write_xmp(path, payload):
     names = payload.get(PERSON_XMP)
     text = _drop('PersonInImage')
     if names:
-        items = ''.join(f'<rdf:li>{n}</rdf:li>' for n in names)
+        items = ''.join(f'<rdf:li>{_xml_text(n)}</rdf:li>' for n in names)
         block = (f'<Iptc4xmpExt:PersonInImage><rdf:Bag>{items}'
                  f'</rdf:Bag></Iptc4xmpExt:PersonInImage>')
         text = _insert_in_description(text, block)
@@ -256,14 +264,46 @@ def _sidecar_write_xmp(path, payload):
     event = payload.get(EVENT_XMP)
     text = re.sub(r'<Iptc4xmpExt:Event>.*?</Iptc4xmpExt:Event>', '', text,
                   flags=re.S)
+    text = re.sub(r'\s*Iptc4xmpExt:Event\s*=\s*"[^"]*"', '', text)
     if event:
         val = (list(event.values())[0] if isinstance(event, dict) else event)
         block = (f'<Iptc4xmpExt:Event><rdf:Alt><rdf:li xml:lang="x-default">'
-                 f'{val}</rdf:li></rdf:Alt></Iptc4xmpExt:Event>')
+                 f'{_xml_text(val)}</rdf:li></rdf:Alt></Iptc4xmpExt:Event>')
         text = _insert_in_description(text, block)
 
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(text)
+    write_text_atomic(path, text)
+
+
+def _xml_text(value):
+    """Text escaped for an XML element body."""
+    return (str(value).replace('&', '&amp;').replace('<', '&lt;')
+            .replace('>', '&gt;'))
+
+
+# 0.18.34: characters a file name must not carry on Windows (or anywhere,
+# for the slashes). The IPTC export and the FTP upload name files after the
+# Commons title, and a title may well contain ':' or '?'.
+_EXPORT_BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_WINDOWS_RESERVED = {'con', 'prn', 'aux', 'nul',
+                     *(f'com{i}' for i in range(1, 10)),
+                     *(f'lpt{i}' for i in range(1, 10))}
+
+
+def safe_export_name(name):
+    """`name` made usable as a file name on every platform (0.18.34).
+
+    Forbidden characters become '-', trailing dots and spaces of the stem
+    go (Windows drops them silently), a reserved device name gets a '_',
+    and nothing can climb out of the export folder ('..' or a path).
+    """
+    name = _EXPORT_BAD.sub('-', str(name or '')).strip()
+    stem, ext = os.path.splitext(name)
+    stem = stem.rstrip(' .')
+    if not stem or set(stem) <= {'.', '-', ' '}:
+        stem = 'file'
+    if stem.split('.')[0].lower() in _WINDOWS_RESERVED:
+        stem += '_'
+    return stem + ext
 
 
 def _insert_in_description(text, block):
@@ -300,8 +340,8 @@ def read_iptc(filepath):
         # opening one (0.12.6). No native library on this path any more.
         xmp = _sidecar_read_xmp(sidecar) if os.path.exists(sidecar) else {}
     else:
-        raw = native_exec.run(native_ops.read_iptc_raw, filepath)
-        xmp = native_exec.run(native_ops.read_xmp_raw, filepath)
+        # 0.18.34: one round trip and one open for both families.
+        raw, xmp = native_exec.run(native_ops.read_all_raw, filepath)
     out = {}
     for key, exiv_key, _label, multi in IPTC_FIELDS:
         val = raw.get(exiv_key)
@@ -347,6 +387,12 @@ def write_iptc(filepath, data, constants=None, target_path=None):
         os.makedirs(os.path.dirname(target_path), exist_ok=True)
         shutil.copy2(filepath, target_path)
         path = target_path
+        # 0.18.34: a RAW's metadata lives in its sidecar - copy it along,
+        # or the exported RAW arrives without rating and develop settings.
+        if os.path.splitext(filepath)[1].lower() in RAW_EXTS:
+            src_sc = os.path.splitext(filepath)[0] + '.xmp'
+            if os.path.exists(src_sc):
+                shutil.copy2(src_sc, os.path.splitext(target_path)[0] + '.xmp')
 
     merged = dict(data or {})
     if constants:
@@ -377,8 +423,7 @@ def write_iptc(filepath, data, constants=None, target_path=None):
         # in a sidecar and is skipped with a log note.
         sidecar = os.path.splitext(path)[0] + '.xmp'
         if not os.path.exists(sidecar):
-            with open(sidecar, 'w', encoding='utf-8') as f:
-                f.write(XMP_SKELETON)
+            write_text_atomic(sidecar, XMP_SKELETON)
         if xmp_payload:
             # Pure Python (0.12.6): no exiv2 on sidecars.
             _sidecar_write_xmp(sidecar, xmp_payload)

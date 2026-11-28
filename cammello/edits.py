@@ -488,6 +488,26 @@ def render_extension(path):
     return '.png' if _is_png(path) else '.jpg'
 
 
+def _save_atomic(img, out_path, fmt, save_kwargs):
+    """Save to "<out_path>.part" and move it into place (0.18.34).
+
+    Written straight to its final name, a render that died halfway (disk
+    full, crash) left a truncated picture behind - and the folder export
+    then skipped it for good as "exists". An existing out_path is replaced,
+    as before; whoever must not overwrite checks before rendering.
+    """
+    part = out_path + '.part'
+    try:
+        img.save(part, fmt, **save_kwargs)
+        os.replace(part, out_path)
+    except BaseException:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
+
+
 def render_edited(path, record, out_path, log=None):
     """Render an edited copy of `path` to `out_path` (a JPEG, or a PNG when
     the source is a PNG). Returns out_path on success, or None if nothing
@@ -559,7 +579,7 @@ def render_edited(path, record, out_path, log=None):
             save_kwargs = {}
             if icc:
                 save_kwargs['icc_profile'] = icc
-            img.save(out_path, 'PNG', **save_kwargs)
+            _save_atomic(img, out_path, 'PNG', save_kwargs)
             return out_path
         if img.mode not in ('RGB', 'L'):
             img = img.convert('RGB')
@@ -567,7 +587,7 @@ def render_edited(path, record, out_path, log=None):
         exif = _exif_upright(exif)
         if exif:
             save_kwargs['exif'] = exif
-        img.save(out_path, 'JPEG', **save_kwargs)
+        _save_atomic(img, out_path, 'JPEG', save_kwargs)
         return out_path
     except Exception as e:
         if log:

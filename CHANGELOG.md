@@ -4,6 +4,94 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.18.34 - 2026-11-28
+
+### Fixed
+- FTP with IPTC: for a RAW file the .xmp sidecar was sent under the RAW's
+  name - the agency received XML instead of the picture. The RAW now goes up
+  under its name and its sidecar next to it as `<name>.xmp`; exporting a RAW
+  copies its existing sidecar along (rating, develop settings).
+- IPTC into a RAW sidecar: person and event were written without XML
+  escaping. A name like "Simon & Garfunkel" made the whole sidecar - the
+  Lightroom develop settings included - unreadable for the Adobe XMP Toolkit.
+  Values are escaped now and read back unescaped; an event stored as an
+  attribute is replaced instead of duplicated.
+- Sidecars (rating/label and IPTC) are written atomically through a
+  temporary file. A full disk or a crash in the middle used to leave an
+  empty or truncated sidecar. A sidecar that is not UTF-8 is refused and
+  left unchanged instead of being rewritten with replacement characters.
+- Rating/label in element form (`<xmp:Rating>2</xmp:Rating>`): Cammello added
+  the attribute next to it, the property then existed twice and the XMP
+  Toolkit rejected the whole packet. The element is replaced now. Labels are
+  escaped, so "&" and quotes no longer break the packet.
+- Commons API: transient answers (HTTP 429, 500, 502, 503, 504) are retried
+  after 3, 8 and 20 seconds, or after the server's longer Retry-After
+  (capped at 120 s). An upload that was retried and then reports "exists" (or
+  "no change") counts as stored when the file on Commons is byte for byte the
+  local one.
+- Files larger than 95 MB are uploaded in chunks; Commons takes at most
+  100 MiB in one request, so large TIFFs used to fail.
+- Removing GPS data, and writing a new position, used an empty string to
+  delete keys - which pyexiv2 does not treat as deleting: the keys stayed in
+  the file, emptied. They are deleted now. Writing a position also removes
+  the old position's altitude, direction, timestamp and its XMP copy.
+- SFTP connects with the configured timeout (before, a host that did not
+  answer held the upload until the operating system gave up); a wrong
+  password closes the connection; a refused FTP login closes its socket.
+- Flickr: an HTML error page in place of the upload answer gives a readable
+  error with the HTTP status instead of an XML syntax error.
+- IPTC export and FTP: the Commons title used as file name is made safe for
+  every platform (":" "?" "\"" and the like become "-", "/" no longer creates
+  sub-folders, reserved Windows names get a "_").
+- File name, EXIF text and user name are escaped in rich-text labels.
+- Upload: when the access token ran out (after four hours) during an upload,
+  the request was repeated with an EMPTY file, because the first attempt had
+  read the file to its end - the first file after the expiry failed. The file
+  is rewound before the retry.
+- Gallery page: it is now read through the API with its timestamps and
+  written back with them. An entry a colleague added to a shared gallery
+  between the read and the write used to be lost without any notice; now the
+  server reports the conflict and Cammello reads the page again (up to three
+  attempts). A caption can no longer close the gallery tag it sits in.
+- Folder export: when an edited picture could not be rendered, the original
+  was copied under its own name without a check and overwrote a file of that
+  name in the target folder. It is now skipped like any other existing file.
+- Folder export and edited upload copies are written to "<name>.part" and
+  moved into place, so a copy cut short by a crash or a full disk no longer
+  stays behind as a truncated file that later exports skip as "exists".
+- Structured data: the same statement twice (a QID entered twice, or once in
+  a field and once by the workflow) is sent once.
+- Upload: an "exists" warning without a successful result is no longer
+  reported as an overwritten file.
+- A lower-case "[[category:…]]" in a description is treated as a category
+  instead of staying inside |description=.
+- The closing dialog of an upload ("Upload complete", the summary, "Details
+  in the Log tab") is translated; whether the run was cancelled is no longer
+  read from the English beginning of the text.
+- Windows: a quote in a volume name can no longer break out of the eject
+  command.
+
+### Changed
+- Writing IPTC (button and FTP) shows a progress dialog and can be cancelled;
+  the window used to freeze for the whole batch. Reading a file's IPTC opens
+  it once instead of twice.
+- User-Agent of the Commons API and the sign-in names a contact, as the
+  Wikimedia policy asks (it already did for Wikidata).
+- Internal: invisible characters in sdc.py are written as escapes; the
+  title check now names line and paragraph separators too. A duplicate
+  translation key is gone.
+- Edited upload copies are deleted right after their upload instead of at
+  the end of the run - a long batch no longer fills the temp folder.
+- Culling view: a cropped picture with annotations is cut out first and then
+  painted, instead of painting a second full-size copy (half the memory).
+- Internal: the photograph's file page is assembled in sdc.py
+  (`build_photo_wikitext`, `collect_categories`), byte for byte as before;
+  `set_structured_data` builds its values through one helper.
+- Tests: test_keychain_01819 puts the real sign-in settings back after its
+  run (it used to wipe the stored user name), and test_edit_0140 no longer
+  fails on a machine whose old token slots have already been migrated. New:
+  test_qk2_01834.
+
 ## 0.18.33 - 2026-10-15
 
 ### Added

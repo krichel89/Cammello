@@ -89,6 +89,17 @@ def main():
     credentials.backend_available = lambda: True
     credentials.clear_cache()
     from cammello.widgets import stored_oauth_tokens, store_oauth_tokens
+    # 0.18.34: "the old slots are gone" is remembered in the real 'Login'
+    # settings. With that note set (any machine that has migrated, or a
+    # second run of this test) the legacy slots are not read at all and the
+    # three checks below failed. Cleared for the test, put back after it.
+    from cammello import widgets as _widgets
+    from cammello.constants import APP_NAME as _APP
+    _login = QSettings(_APP, 'Login')
+    _had_note = _login.contains(_widgets.LEGACY_OAUTH_KEY)
+    _old_note = _login.value(_widgets.LEGACY_OAUTH_KEY)
+    _login.remove(_widgets.LEGACY_OAUTH_KEY)
+    _login.sync()
     fake.store['mw-oauth:token'] = 'T'
     fake.store['mw-oauth:secret'] = 'S'
     check('old two-slot installs still work',
@@ -108,6 +119,11 @@ def main():
     credentials.keyring, credentials._backend_ok = real_keyring, real_ok
     credentials.backend_available = real_avail
     credentials.clear_cache()
+    if _had_note:
+        _login.setValue(_widgets.LEGACY_OAUTH_KEY, _old_note)
+    else:
+        _login.remove(_widgets.LEGACY_OAUTH_KEY)
+    _login.sync()
 
     # ── Remembered start folder ─────────────────────────────────────────
     s = QSettings('CammelloTest', 'DirMemory')

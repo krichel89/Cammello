@@ -66,6 +66,17 @@ def read_xmp_raw(path):
         img.close()
 
 
+def read_all_raw(path):
+    """(IPTC, XMP) with one open (0.18.34) - read_iptc used to make two
+    helper round trips and open the file twice."""
+    px = _require()
+    img = px.Image(path)
+    try:
+        return (img.read_iptc() or {}), (img.read_xmp() or {})
+    finally:
+        img.close()
+
+
 def write_xmp_raw(path, payload):
     px = _require()
     img = px.Image(path)
@@ -160,17 +171,21 @@ def _dms_strings(value):
 def clear_gps_raw(path):
     """Remove every GPS key from EXIF and XMP. -> number of keys cleared.
 
-    Uses modify_exif/modify_xmp with an empty string, which is how pyexiv2
-    deletes a key; keys that are not present are skipped, so this never
-    fails on a file that simply has no position.
+    Uses modify_exif/modify_xmp with None, which is how pyexiv2 deletes a
+    key; keys that are not present are skipped, so this never fails on a
+    file that simply has no position.
+
+    0.18.34: it was an empty string until now - and that does NOT delete
+    (measured with pyexiv2 2.15.5): every key stayed in the file, emptied.
+    The coordinates were gone, the GPS block with its empty tags was not.
     """
     px = _require()
     img = px.Image(path)
     try:
         present_exif = img.read_exif() or {}
         present_xmp = img.read_xmp() or {}
-        exif_payload = {k: '' for k in GPS_EXIF_KEYS if k in present_exif}
-        xmp_payload = {k: '' for k in GPS_XMP_KEYS if k in present_xmp}
+        exif_payload = {k: None for k in GPS_EXIF_KEYS if k in present_exif}
+        xmp_payload = {k: None for k in GPS_XMP_KEYS if k in present_xmp}
         if exif_payload:
             img.modify_exif(exif_payload)
         if xmp_payload:
@@ -190,15 +205,32 @@ def write_gps_raw(path, lat, lon):
     px = _require()
     lat_str, lat_neg = _dms_strings(lat)
     lon_str, lon_neg = _dms_strings(lon)
+    new = {
+        'Exif.GPSInfo.GPSVersionID': '2 0 0 0',
+        'Exif.GPSInfo.GPSLatitude': lat_str,
+        'Exif.GPSInfo.GPSLatitudeRef': 'S' if lat_neg else 'N',
+        'Exif.GPSInfo.GPSLongitude': lon_str,
+        'Exif.GPSInfo.GPSLongitudeRef': 'W' if lon_neg else 'E',
+    }
+    # 0.18.34: everything else the OLD position carried goes first - its
+    # altitude, viewing direction, timestamp, destination - and so do the
+    # XMP twins, or the file states two places at once.
     img = px.Image(path)
     try:
-        img.modify_exif({
-            'Exif.GPSInfo.GPSVersionID': '2 0 0 0',
-            'Exif.GPSInfo.GPSLatitude': lat_str,
-            'Exif.GPSInfo.GPSLatitudeRef': 'S' if lat_neg else 'N',
-            'Exif.GPSInfo.GPSLongitude': lon_str,
-            'Exif.GPSInfo.GPSLongitudeRef': 'W' if lon_neg else 'E',
-        })
+        present_exif = img.read_exif() or {}
+        present_xmp = img.read_xmp() or {}
+        stale = {k: None for k in GPS_EXIF_KEYS
+                 if k in present_exif and k not in new}
+        stale_xmp = {k: None for k in GPS_XMP_KEYS if k in present_xmp}
+        if stale:
+            img.modify_exif(stale)
+        if stale_xmp:
+            img.modify_xmp(stale_xmp)
+    finally:
+        img.close()
+    img = px.Image(path)
+    try:
+        img.modify_exif(new)
         return True
     finally:
         img.close()

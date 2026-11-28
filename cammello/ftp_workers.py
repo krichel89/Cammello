@@ -9,6 +9,7 @@ in tests (FtpUploadWorker(..., client_factory=...)); the default factory picks
 ftplib or paramiko based on the protocol.
 """
 import os
+import socket
 
 from PyQt5.QtCore import QThread, pyqtSignal
 
@@ -46,10 +47,15 @@ class _FtpClient:
             self._ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
         else:
             self._ftp = ftplib.FTP()
-        self._ftp.connect(host, port, timeout=timeout)
-        self._ftp.login(user, password)
-        if use_tls:
-            self._ftp.prot_p()          # encrypt the data channel too
+        try:
+            self._ftp.connect(host, port, timeout=timeout)
+            self._ftp.login(user, password)
+            if use_tls:
+                self._ftp.prot_p()      # encrypt the data channel too
+        except BaseException:
+            # 0.18.34: a refused login no longer leaves the socket open.
+            self._ftp.close()
+            raise
 
     def chdir(self, remote_dir):
         if remote_dir:
@@ -70,17 +76,33 @@ class _SftpClient:
     def __init__(self, host, port, user, password, timeout):
         if paramiko is None:
             raise RuntimeError(sftp_unavailable_reason())
-        self._transport = paramiko.Transport((host, port))
-        # Password auth only for now; key files would be a separate feature.
-        self._transport.banner_timeout = timeout
-        self._transport.start_client(timeout=timeout)
-        # SECURITY: verify the server's host key against ~/.ssh/known_hosts
-        # instead of blindly trusting whatever answers (MITM protection).
-        # A host that is not in known_hosts is REJECTED with an instructive
-        # message - connect once with the ssh/sftp command line to add it.
-        self._verify_host_key(host, port)
-        self._transport.auth_password(username=user, password=password)
-        self._sftp = paramiko.SFTPClient.from_transport(self._transport)
+        # 0.18.34: connect OURSELVES, with the timeout. Handed a (host,
+        # port) tuple, paramiko connects without any - a host that does not
+        # answer held the upload until the operating system gave up, the
+        # configured timeout only applied after the connection stood.
+        sock = socket.create_connection((host, port), timeout=timeout)
+        try:
+            self._transport = paramiko.Transport(sock)
+        except BaseException:
+            sock.close()
+            raise
+        try:
+            # Password auth only for now; key files would be a separate
+            # feature.
+            self._transport.banner_timeout = timeout
+            self._transport.start_client(timeout=timeout)
+            # SECURITY: verify the server's host key against
+            # ~/.ssh/known_hosts instead of blindly trusting whatever
+            # answers (MITM protection). A host that is not in known_hosts
+            # is REJECTED with an instructive message - connect once with
+            # the ssh/sftp command line to add it.
+            self._verify_host_key(host, port)
+            self._transport.auth_password(username=user, password=password)
+            self._sftp = paramiko.SFTPClient.from_transport(self._transport)
+        except BaseException:
+            # 0.18.34: a wrong password left the transport thread running.
+            self._transport.close()
+            raise
 
     def _verify_host_key(self, host, port):
         server_key = self._transport.get_remote_server_key()

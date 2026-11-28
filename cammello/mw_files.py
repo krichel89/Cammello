@@ -2,6 +2,7 @@
 that combines these mixins. Mixins are plain classes holding grouped methods;
 they rely on attributes created in MainWindow.__init__ / _build_* and on the
 COL_* / COLS class attributes defined on MainWindow."""
+import html
 import os
 import re
 import sys
@@ -174,7 +175,8 @@ class MWFilesMixin:
         link straight to the login; 'busy' and 'in' are plain text."""
         if state == 'in':
             self.login_label.setText(
-                f'<span style="color:#2a7;">✓ {username}</span>')
+                f'<span style="color:#2a7;">✓ {html.escape(username or "")}'
+                '</span>')
         elif state == 'busy':
             self.login_label.setText(
                 '<span style="color:orange;">' + tr('Logging in…') + '</span>')

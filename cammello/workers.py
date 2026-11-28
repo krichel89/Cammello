@@ -61,6 +61,7 @@ class UploadWorker(QThread):
         # HTTP request already in flight is always finished, never torn down
         # halfway, so no half-uploaded file is left on Commons.
         self._cancelled = False
+        self.was_cancelled = False      # set at the end of run() (0.18.34)
 
     def _music_categories(self, row, seen):
         """Generated audio categories that Commons actually has.
@@ -153,6 +154,17 @@ class UploadWorker(QThread):
             self.log.info('Uploading the edited copy of "%s".', fname)
         return send
 
+    def _drop_edited_copy(self, send_path, filepath):
+        """Delete one rendered upload copy - never the original."""
+        if (not self._edit_tmp or send_path == filepath
+                or os.path.dirname(os.path.abspath(send_path))
+                != os.path.abspath(self._edit_tmp)):
+            return
+        try:
+            os.remove(send_path)
+        except OSError:
+            pass                    # the folder is removed at the end anyway
+
     def _cleanup_edit_tmp(self):
         if self._edit_tmp:
             shutil.rmtree(self._edit_tmp, ignore_errors=True)
@@ -230,14 +242,8 @@ class UploadWorker(QThread):
                                   ' itself.', fname, stripped)
 
                 # Collect categories (deduplicated) from the description.
-                cats_seen = set()
-                cats = []
-                for cat in re.findall(r'\[\[Category:[^\]]+\]\]', clean_desc):
-                    if cat not in cats_seen:
-                        cats.append(cat)
-                        cats_seen.add(cat)
-                clean_desc = re.sub(r'\[\[Category:[^\]]+\]\]\n?', '',
-                                    clean_desc).strip()
+                cats, clean_desc = collect_categories(clean_desc)
+                cats_seen = set(cats)
 
                 # 0.18.25 (Harald): only the language templates {{xx|1=…}}
                 # belong in the Information |description=. Standalone page
@@ -303,53 +309,25 @@ class UploadWorker(QThread):
                     wikitext = music.build_wikitext(
                         values, clean_desc, cats, other_templates)
                 else:
-                    # {{Information}} block
-                    info = f"{{{{{row.get('template', 'Information')}\n"
-                    info += f"|description={clean_desc}\n"
-                    if row.get('date'):
-                        info += f"|date={row['date']}\n"
-                    if row.get('author'):
-                        info += f"|author={row['author']}\n"
-                    if row.get('source'):
-                        info += f"|source={row['source']}\n"
-                    if row.get('permission'):
-                        info += f"|permission={row['permission']}\n"
-                    if row.get('other_fields'):
-                        info += f"|other fields={row['other_fields']}\n"
-                    info += '}}'
-
-                    cats_str = '\n'.join(cats)
-
-                    # 0.18.26 (Harald): the file page opens with the
-                    # description heading, directly above {{Information}} -
-                    # the photo path used to write none at all.
-                    parts = ['== {{int:filedesc}} ==\n' + info]
-                    # 0.12.15: camera position. {{Location dec}} takes decimal
-                    # degrees and is the wikitext half; the P1259 claim below is
-                    # the structured half of the same fact.
+                    # 0.12.15: camera position, and (0.15.0) the position
+                    # of the depicted object - two different templates on
+                    # purpose. The P1259/P9149 claims below are the
+                    # structured half of the same facts.
                     coords = parse_coordinates(sd.get('coordinates', ''))
-                    if coords:
-                        parts.append('{{Location dec|%.6f|%.6f}}' % coords)
-                    elif sd.get('coordinates', '').strip():
+                    if not coords and sd.get('coordinates', '').strip():
                         self.log.warning('Coordinates for "%s" are unusable and '
                                          'were skipped: %r',
                                          fname, sd.get('coordinates'))
-                    # 0.15.0: position of the depicted object - a DIFFERENT
-                    # template from the camera position above, on purpose.
                     obj = parse_coordinates(sd.get('object_coordinates', ''))
-                    if obj:
-                        parts.append('{{Object location dec|%.6f|%.6f}}' % obj)
-                    elif sd.get('object_coordinates', '').strip():
+                    if not obj and sd.get('object_coordinates', '').strip():
                         self.log.warning('Object coordinates for "%s" are '
                                          'unusable and were skipped: %r',
                                          fname, sd.get('object_coordinates'))
-                    if other_templates:
-                        parts.append(other_templates)
-                    if license_text:
-                        parts.append(f'== {{{{int:license-header}}}} ==\n{license_text}')
-                    if cats_str:
-                        parts.append(cats_str)
-                    wikitext = '\n'.join(parts)
+                    # 0.18.34: the page itself is put together in sdc.py -
+                    # no Qt, no network, testable on its own.
+                    wikitext = build_photo_wikitext(
+                        row, clean_desc, cats, other_templates,
+                        license_text, coords, obj)
 
                 # Upload. The journal is marked BEFORE the request goes
                 # out: if the process dies while the file is in flight, the
@@ -357,10 +335,16 @@ class UploadWorker(QThread):
                 # blindly uploading it a second time.
                 self._journal_mark(row, journal_mod.IN_FLIGHT, target=filename)
                 send_path = self._path_to_send(row['filepath'], fname)
-                self.api.upload(
-                    filename, send_path, wikitext,
-                    f'Uploaded with {APP_NAME}', self.ignore_warnings
-                )
+                try:
+                    self.api.upload(
+                        filename, send_path, wikitext,
+                        f'Uploaded with {APP_NAME}', self.ignore_warnings
+                    )
+                finally:
+                    # 0.18.34: the rendered copy has done its job. Kept
+                    # until the end of the run, a long batch of edited
+                    # pictures filled the temp folder with gigabytes.
+                    self._drop_edited_copy(send_path, row['filepath'])
             except LocalFileError as e:
                 # 0.16.1: the file could not be read from disk, so nothing
                 # was ever sent. Logged WITHOUT a traceback - the sentence
@@ -573,16 +557,24 @@ class UploadWorker(QThread):
         # 0.15.0: the rendered copies are throwaway - remove them however
         # the run ended (finished, cancelled, or after an error).
         self._cleanup_edit_tmp()
-        sdc_note = (f' {sdc_failures} of them without structured data '
-                    f'(see the Log tab).' if sdc_failures else '')
+        # 0.18.34: the summary is what the closing dialog shows, so it is
+        # translated like the rest of the window. was_cancelled tells the
+        # window how the run ended - it used to read that from the English
+        # beginning of the text.
+        sdc_note = (' ' + tr('{n} of them without structured data '
+                             '(see the Log tab).').format(n=sdc_failures)
+                    if sdc_failures else '')
+        self.was_cancelled = cancelled_at is not None
         if cancelled_at is not None:
             skipped = total - cancelled_at
             self.log.info('=== Upload run cancelled: %d/%d succeeded, %d not '
                           'started, %d SDC failure(s) ===',
                           success_count, total, skipped, sdc_failures)
             self.finished.emit(
-                f'Cancelled: {success_count}/{total} file(s) uploaded, '
-                f'{skipped} not started.{sdc_note}'
+                tr('Cancelled: {ok}/{total} file(s) uploaded, '
+                   '{skipped} not started.').format(
+                       ok=success_count, total=total, skipped=skipped)
+                + sdc_note
             )
         elif self._cancelled:
             # Cancel arrived while the last file was already in flight, so the
@@ -594,9 +586,11 @@ class UploadWorker(QThread):
                           success_count, total, sdc_failures,
                           unreadable_count)
             self.finished.emit(
-                f'Done: {success_count}/{total} file(s) uploaded. The cancel '
-                f'arrived while the last file was already being uploaded, so '
-                f'the run finished.{sdc_note}'
+                tr('Done: {ok}/{total} file(s) uploaded. The cancel '
+                   'arrived while the last file was already being uploaded, '
+                   'so the run finished.').format(
+                       ok=success_count, total=total)
+                + sdc_note
             )
         else:
             self.log.info('=== Upload run finished: %d/%d succeeded, '
@@ -613,7 +607,8 @@ class UploadWorker(QThread):
                     'uploaded - see the log for the paths. They stay in the '
                     'queue and can be resumed.').format(n=unreadable_count)
             self.finished.emit(
-                f'Done: {success_count}/{total} file(s) uploaded.{note}'
+                tr('Done: {ok}/{total} file(s) uploaded.').format(
+                    ok=success_count, total=total) + note
             )
 
 

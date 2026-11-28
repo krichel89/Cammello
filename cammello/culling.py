@@ -13,10 +13,12 @@ Storage follows the concept document:
   * color labels are localized TEXT; reading matches against all configured
     label sets, writing uses the active set.
 """
+import html
 import logging
 import os
 import queue
 import re
+import shutil
 import threading
 import time
 
@@ -104,7 +106,9 @@ def _read_rating_label_text(path):
     label = None
     m = _RE_LABEL_ATTR.search(text) or _RE_LABEL_ELEM.search(text)
     if m:
-        label = m.group(1)
+        # 0.18.34: the label is XML text - "&amp;" in the file is "&" for
+        # the user. Written back escaped again by _patch_xmp_text.
+        label = html.unescape(m.group(1))
     return rating, label
 
 # ── Pure-Python XMP sidecar writer (0.12.6 fix) ──────────────────────────────
@@ -123,6 +127,23 @@ _RE_XMP_NS = re.compile(r'xmlns:xmp\s*=\s*"[^"]*"')
 _RE_DESC_OPEN = re.compile(r'(<rdf:Description\b.*?)(/>|>)', re.S)
 
 
+# 0.18.34: the ELEMENT form (<xmp:Rating>2</xmp:Rating>), which the reader
+# above accepts. Left in place next to the attribute this writer sets, it
+# made the same property appear twice - and the Adobe XMP Toolkit (Lightroom,
+# exiv2) then rejects the WHOLE packet: "Duplicate property or field node",
+# develop settings included.
+_RE_RATING_ELEM_ANY = re.compile(
+    r'\s*(?:<xmp:Rating\b[^>]*/>|<xmp:Rating\b[^>]*>.*?</xmp:Rating>)', re.S)
+_RE_LABEL_ELEM_ANY = re.compile(
+    r'\s*(?:<xmp:Label\b[^>]*/>|<xmp:Label\b[^>]*>.*?</xmp:Label>)', re.S)
+
+
+def _xml_attr(value):
+    """Text escaped for a double-quoted XML attribute."""
+    return (str(value).replace('&', '&amp;').replace('<', '&lt;')
+            .replace('>', '&gt;').replace('"', '&quot;'))
+
+
 def _patch_xmp_text(text, rating, label):
     """Return the XMP packet with xmp:Rating / xmp:Label set (or removed).
 
@@ -130,6 +151,9 @@ def _patch_xmp_text(text, rating, label):
     the packet - whatever Lightroom, Photo Mechanic or the camera wrote -
     is preserved untouched.
     """
+    # 0.18.34: drop an element form first; the attribute below replaces it.
+    text = _RE_RATING_ELEM_ANY.sub('', text)
+    text = _RE_LABEL_ELEM_ANY.sub('', text)
     # Ensure the xmp namespace is declared on rdf:Description.
     if 'xmlns:xmp=' not in text:
         text = _RE_DESC_OPEN.sub(lambda m: m.group(1) + ' ' + _NS_XMP + m.group(2), text, count=1)
@@ -138,7 +162,7 @@ def _patch_xmp_text(text, rating, label):
     if rating is not None and rating != 0:
         val = str(int(rating))
         if 'xmp:Rating=' in text:
-            text = _RE_RATING_ATTR.sub(f'xmp:Rating="{val}"', text)
+            text = _RE_RATING_ATTR.sub(lambda _m: f'xmp:Rating="{val}"', text)
         else:
             text = _RE_DESC_OPEN.sub(lambda m: m.group(1) + f' xmp:Rating="{val}"' + m.group(2), text, count=1)
     else:
@@ -147,10 +171,12 @@ def _patch_xmp_text(text, rating, label):
 
     # Update or insert the xmp:Label attribute.
     if label:
+        # 0.18.34: escaped - a label with "&" or a quote broke the packet.
+        attr = f'xmp:Label="{_xml_attr(label)}"'
         if 'xmp:Label=' in text:
-            text = _RE_LABEL_ATTR.sub(f'xmp:Label="{label}"', text)
+            text = _RE_LABEL_ATTR.sub(lambda _m: attr, text)
         else:
-            text = _RE_DESC_OPEN.sub(lambda m: m.group(1) + f' xmp:Label="{label}"' + m.group(2), text, count=1)
+            text = _RE_DESC_OPEN.sub(lambda m: m.group(1) + ' ' + attr + m.group(2), text, count=1)
     else:
         text = re.sub(r'\s*xmp:Label\s*=\s*"[^"]*"', '', text)
 
@@ -367,18 +393,59 @@ def execute_disk_renames(plan):
     return list(plan)
 
 
+def read_xmp_text(path):
+    """An existing XMP file as text - strictly UTF-8 (0.18.34).
+
+    errors='replace' used to turn every byte that is not UTF-8 into U+FFFD
+    and write the damage back. A file that does not decode is refused
+    instead (ValueError) and stays as it is.
+    """
+    with open(path, 'rb') as f:
+        data = f.read()
+    try:
+        return data.decode('utf-8')
+    except UnicodeDecodeError as e:
+        raise ValueError(f'{os.path.basename(path)} is not UTF-8 text - '
+                         f'left unchanged ({e.reason} at byte {e.start})') \
+            from None
+
+
+def write_text_atomic(path, text):
+    """Write `text` through a temporary file and move it into place.
+
+    0.18.34: a sidecar was opened with 'w' - truncated first, written
+    second. Disk full or a crash in between left an empty or half sidecar,
+    and with it the RAW's Lightroom develop settings were gone. Now the
+    old file stays complete until the new one is.
+    """
+    tmp = path + '.cammello-tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+        if os.path.exists(path):
+            try:
+                shutil.copymode(path, tmp)
+            except OSError:
+                pass
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def _write_xmp_sidecar(path, rating, label):
     """Write Rating and Label into a .xmp sidecar in pure Python.
 
     Creates the file from the skeleton when missing, amends an existing one.
     """
     if os.path.exists(path):
-        with open(path, 'r', encoding='utf-8', errors='replace') as f:
-            text = f.read()
+        text = read_xmp_text(path)
     else:
         text = _XMP_SKELETON
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(_patch_xmp_text(text, rating, label))
+    write_text_atomic(path, _patch_xmp_text(text, rating, label))
 
 
 # ── Embedded XMP in JPEG, in pure Python (0.12.6) ────────────────────────────
@@ -433,7 +500,12 @@ def _write_xmp_jpeg(path, rating, label):
 
     if xmp_start is not None:
         packet = data[xmp_start + 4 + len(_XMP_APP1_HEADER):xmp_end]
-        text = packet.decode('utf-8', 'replace')
+        try:
+            text = packet.decode('utf-8')
+        except UnicodeDecodeError:
+            # 0.18.34: never write a damaged packet back (see read_xmp_text)
+            raise ValueError('embedded XMP is not UTF-8 - left unchanged') \
+                from None
     else:
         text = _XMP_SKELETON
 

@@ -17,6 +17,7 @@ The tab widget itself owns the keyboard: every child has NoFocus so arrow
 keys are never eaten by a list widget. Ratings go through the write-behind
 queue; the UI never waits for disk.
 """
+import html
 import os
 import shutil
 import time
@@ -712,6 +713,22 @@ class _MetadataReader(QThread):
         self.done.emit(n)
 
 
+def _copy_atomic(src, target):
+    """copy2 through "<target>.part" (0.18.34): a copy that is cut short
+    leaves no half file under the real name, which the next export would
+    skip as "exists"."""
+    part = target + '.part'
+    try:
+        shutil.copy2(src, part)
+        os.replace(part, target)
+    except BaseException:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
+
+
 class _FolderCopyWorker(QThread):
     """Copies files to a local folder off the GUI thread (large RAW batches
     must not freeze the UI). Mirrors the FtpUploadWorker interface: progress
@@ -774,14 +791,22 @@ class _FolderCopyWorker(QThread):
                                                    self.log)
                     if not rendered:
                         # Rendering failed - fall back to the untouched
-                        # original rather than exporting nothing.
-                        shutil.copy2(path, os.path.join(
-                            self.dest_dir, os.path.basename(path)))
+                        # original rather than exporting nothing. 0.18.34:
+                        # under its OWN name, which was never checked - a
+                        # file of that name in the target was overwritten.
+                        plain = os.path.join(self.dest_dir,
+                                             os.path.basename(path))
+                        if os.path.exists(plain):
+                            skipped += 1
+                            self.progress.emit(
+                                i, '\u2022 ' + tr('Skipped (exists)'))
+                            continue
+                        _copy_atomic(path, plain)
                 elif self.move:
                     shutil.move(path, target)
                     self.moved.append(path)
                 else:
-                    shutil.copy2(path, target)
+                    _copy_atomic(path, target)
             except Exception as e:
                 failed += 1
                 self.log.error('✗ %s failed for "%s": %s',
@@ -2419,19 +2444,22 @@ class MWCullingMixin:
             self.cull_view.show_info_overlay(False)
             return
         info = previews.read_exif_summary(item.display_path)
-        lines = [f'<b>{os.path.basename(item.display_path)}</b>']
+        # 0.18.34: file name and EXIF text are DATA in a rich-text label -
+        # escaped, so a '<' or '&' in them shows as written.
+        esc = html.escape
+        lines = [f'<b>{esc(os.path.basename(item.display_path))}</b>']
         if info:
             if 'camera' in info:
-                lines.append(info['camera'])
+                lines.append(esc(info['camera']))
             if 'lens' in info:
-                lines.append(info['lens'])
+                lines.append(esc(info['lens']))
             expo = '  ·  '.join(info[k] for k in
                                 ('focal', 'aperture', 'shutter', 'iso')
                                 if k in info)
             if expo:
-                lines.append(expo)
+                lines.append(esc(expo))
             if 'captured' in info:
-                lines.append(info['captured'])
+                lines.append(esc(info['captured']))
         else:
             lines.append(tr('No EXIF data'))
         self.cull_view.set_info_overlay('<br>'.join(lines))

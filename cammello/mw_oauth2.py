@@ -39,7 +39,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
 from PyQt5.QtCore import QThread, pyqtSignal
 
-from .constants import APP_NAME, __version__
+from .constants import WD_USER_AGENT
 from .i18n import tr
 # 0.18.22: both used to live in mw_oauth (the 1.0a module) and were
 # borrowed from here. That module is gone, so they live here now.
@@ -71,7 +71,8 @@ REDIRECT_URI = f'http://127.0.0.1:{LOOPBACK_PORT}/cammello/'
 # The Commons action API answers the who-am-I check (wrong-wiki lesson).
 USERINFO_API = 'https://commons.wikimedia.org/w/api.php'
 
-_USER_AGENT = f'{APP_NAME}/{__version__} (OAuth2)'
+# 0.18.34: name AND contact, as the Wikimedia User-Agent policy asks.
+_USER_AGENT = WD_USER_AGENT + ' OAuth2'
 
 # RFC 7636: the verifier alphabet is [A-Za-z0-9._~-], length 43..128.
 _PKCE_ALPHABET = string.ascii_letters + string.digits + '.-_~'

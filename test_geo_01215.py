@@ -96,8 +96,13 @@ def main():
     from cammello import workers
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             'cammello', 'workers.py'), encoding='utf-8').read()
+    # 0.18.34: the page is assembled in sdc.build_photo_wikitext; the
+    # worker parses the coordinates and hands them over.
+    from cammello import sdc as _sdc
     check('the upload worker writes {{Location dec}}',
-          'Location dec' in src)
+          'build_photo_wikitext' in src
+          and '{{Location dec|48.137000|11.575000}}'
+          in _sdc.build_photo_wikitext({}, '', [], coords=(48.137, 11.575)))
     check('it uses the parser, so bad values cannot reach Commons',
           'parse_coordinates' in src)
 

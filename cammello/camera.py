@@ -746,9 +746,12 @@ def eject_command(volume):
         # drive letter would survive into the script as "E:\\".
         import ntpath
         drive = ntpath.splitdrive(volume)[0] or volume
+        # 0.18.34: inside a single-quoted PowerShell string the only
+        # special character is the quote itself, written twice.
+        quoted = drive.replace("'", "''")
         script = (
             '$sh = New-Object -comObject Shell.Application; '
-            f"$d = $sh.Namespace(17).ParseName('{drive}'); "
+            f"$d = $sh.Namespace(17).ParseName('{quoted}'); "
             "if ($d -eq $null) { exit 2 }; $d.InvokeVerb('Eject')")
         return ['powershell', '-NoProfile', '-NonInteractive',
                 '-Command', script]

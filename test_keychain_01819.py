@@ -87,6 +87,34 @@ _real = (credentials.load, credentials.store, credentials.delete,
          credentials.clear_cache)
 
 
+# 0.18.34: this test wipes keys in the REAL 'Login' settings. On a machine
+# that is signed in that cost the user name (and the no-keyring token
+# copy) on every test run - so they are put back at the end, whatever
+# happens in between.
+_LOGIN_KEYS = ('oauth_token', 'oauth_secret', 'oauth_username',
+               'oauth2_tokens', widgets.LEGACY_OAUTH_KEY)
+_saved_login = {}
+_s0 = QSettings(APP_NAME, 'Login')
+for _key in _LOGIN_KEYS:
+    if _s0.contains(_key):
+        _saved_login[_key] = _s0.value(_key)
+del _s0
+
+
+def _restore_login():
+    s = QSettings(APP_NAME, 'Login')
+    for key in _LOGIN_KEYS:
+        if key in _saved_login:
+            s.setValue(key, _saved_login[key])
+        else:
+            s.remove(key)
+    s.sync()
+
+
+import atexit                                              # noqa: E402
+atexit.register(_restore_login)
+
+
 def fresh_settings():
     s = QSettings(APP_NAME, 'Login')
     for key in ('oauth_token', 'oauth_secret', 'oauth_username',

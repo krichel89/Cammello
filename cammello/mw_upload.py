@@ -627,7 +627,11 @@ class MWUploadMixin:
         if dlg is not None:
             dlg.force_close()   # plain close() is swallowed by reject()
             self._progress_dlg = None
-        cancelled = summary.startswith('Cancelled')
+        # 0.18.34: asked of the worker, not read from the (now translated)
+        # beginning of the text.
+        cancelled = bool(getattr(getattr(self, 'worker', None),
+                                 'was_cancelled', False))
         QMessageBox.information(
-            self, 'Upload cancelled' if cancelled else 'Upload complete',
-            summary + '\n\nDetails in the Log tab.')
+            self,
+            tr('Upload cancelled') if cancelled else tr('Upload complete'),
+            summary + '\n\n' + tr('Details in the Log tab.'))

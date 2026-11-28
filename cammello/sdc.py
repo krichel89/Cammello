@@ -360,11 +360,17 @@ FORBIDDEN_TITLE_CHARS = set('#<>[]|{}')
 # SPACE. The non-breaking one is the nasty one: it is invisible in the
 # table and arrives by copy-and-paste from a press release.
 _TITLE_SPACE_RE = re.compile(
-    '[ _  ᠎ -     　]+')
+    '[ _\u00a0\u1680\u180e\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+')
 
 # Removed outright rather than replaced (they are zero-width, so replacing
 # them with a space would invent one).
-_TITLE_DROP = ('‎', '‏')
+_TITLE_DROP = ('\u200e', '\u200f')
+
+# The spaces of _TITLE_SPACE_RE other than the plain space and underscore,
+# for the report in title_changes() (0.18.34: one source for both).
+_TYPOGRAPHIC_SPACES = ''.join(
+    chr(c) for c in range(0x80, 0x3001)
+    if _TITLE_SPACE_RE.fullmatch(chr(c)))
 
 # Percent sequences and HTML character references are refused by MediaWiki
 # because a title containing them cannot be linked to round-trip.
@@ -517,9 +523,10 @@ def title_changes(name):
         out.append('repeated spaces collapse into one')
     if raw != raw.strip():
         out.append('leading or trailing spaces are dropped')
-    if any(ch in raw for ch in
-           '  ᠎       '
-           '      　'):
+    # 0.18.34: written as escapes (invisible as literals) and derived
+    # from the same set the normalization uses - the hand-made list
+    # had lost the line and paragraph separators.
+    if any(ch in raw for ch in _TYPOGRAPHIC_SPACES):
         out.append('non-breaking and typographic spaces become plain spaces')
     stem = os.path.splitext(body.strip())[0]
     if stem and stem[0].islower():
@@ -992,6 +999,68 @@ _MERGE_KEYS = ['depicts']
 
 STATEMENT_PROPERTY_RE = re.compile(r'^P[1-9]\d{0,9}$')
 _STATEMENT_QID_RE = re.compile(r'^Q[1-9]\d{0,12}$')
+
+
+_CATEGORY_RE = re.compile(r'\[\[\s*[Cc]ategory\s*:\s*([^\]]+)\]\]\n?')
+
+
+def collect_categories(text):
+    """-> (categories, text_without_them).
+
+    Every [[Category:…]] link of a description, in order and without
+    repeats. 0.18.34: a lower-case "[[category:…]]" is a category to
+    MediaWiki too - it used to stay inside |description=. Links written
+    that way are returned in the usual spelling; one that already is
+    "[[Category:…]]" is returned exactly as typed.
+    """
+    cats = []
+    for m in _CATEGORY_RE.finditer(text or ''):
+        raw = m.group(0).rstrip('\n')
+        cat = raw if raw.startswith('[[Category:') \
+            else f'[[Category:{m.group(1).strip()}]]'
+        if cat not in cats:
+            cats.append(cat)
+    return cats, _CATEGORY_RE.sub('', text or '').strip()
+
+
+def build_photo_wikitext(row, description, categories, other_templates='',
+                         license_text='', coords=None, object_coords=None):
+    """The wikitext of a photograph's file page (0.18.34: moved here from
+    the upload worker, unchanged).
+
+    row: the batch values (template, date, author, source, permission,
+    other_fields). coords / object_coords: (lat, lon) or None.
+    """
+    info = f"{{{{{row.get('template', 'Information')}\n"
+    info += f"|description={description}\n"
+    if row.get('date'):
+        info += f"|date={row['date']}\n"
+    if row.get('author'):
+        info += f"|author={row['author']}\n"
+    if row.get('source'):
+        info += f"|source={row['source']}\n"
+    if row.get('permission'):
+        info += f"|permission={row['permission']}\n"
+    if row.get('other_fields'):
+        info += f"|other fields={row['other_fields']}\n"
+    info += '}}'
+
+    # 0.18.26 (Harald): the file page opens with the description heading,
+    # directly above {{Information}}.
+    parts = ['== {{int:filedesc}} ==\n' + info]
+    if coords:
+        parts.append('{{Location dec|%.6f|%.6f}}' % tuple(coords))
+    if object_coords:
+        parts.append('{{Object location dec|%.6f|%.6f}}'
+                     % tuple(object_coords))
+    if other_templates:
+        parts.append(other_templates)
+    if license_text:
+        parts.append(f'== {{{{int:license-header}}}} ==\n{license_text}')
+    cats_str = '\n'.join(categories)
+    if cats_str:
+        parts.append(cats_str)
+    return '\n'.join(parts)
 
 
 def statement_claims(statements, taken=()):

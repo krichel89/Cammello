@@ -247,12 +247,6 @@ TRANSLATIONS = {
         'fr': 'supprimer',
         'it': 'rimuovi',
     },
-    'Starting\u2026': {
-        'de': 'Startet\u2026',
-        'es': 'Iniciando\u2026',
-        'fr': 'Démarrage\u2026',
-        'it': 'Avvio\u2026',
-    },
     'That name is reserved on Windows or ends with a dot or space.': {
         'de': 'Dieser Name ist unter Windows reserviert oder endet mit '
               'Punkt oder Leerzeichen.',
@@ -6215,5 +6209,53 @@ TRANSLATIONS = {
         'es': 'Grosor de línea para anotaciones nuevas ([ más fino, ] más grueso). Las existentes conservan el suyo.',
         'fr': 'Épaisseur du trait pour les nouvelles annotations ([ plus fin, ] plus épais). Les existantes gardent la leur.',
         'it': 'Spessore della linea per le nuove annotazioni ([ più sottile, ] più spesso). Quelle esistenti mantengono il loro.',
+    },
+    '{n} of them without structured data (see the Log tab).': {
+        'de': '{n} davon ohne strukturierte Daten (siehe Protokoll).',
+        'es': '{n} de ellos sin datos estructurados (véase el registro).',
+        'fr': '{n} d’entre eux sans données structurées (voir le journal).',
+        'it': '{n} di essi senza dati strutturati (vedi il registro).',
+    },
+    'Cancelled: {ok}/{total} file(s) uploaded, {skipped} not started.': {
+        'de': 'Abgebrochen: {ok}/{total} Datei(en) hochgeladen, {skipped} nicht begonnen.',
+        'es': 'Cancelado: {ok}/{total} archivo(s) subido(s), {skipped} sin empezar.',
+        'fr': 'Annulé : {ok}/{total} fichier(s) téléversé(s), {skipped} non commencé(s).',
+        'it': 'Annullato: {ok}/{total} file caricati, {skipped} non iniziati.',
+    },
+    'Done: {ok}/{total} file(s) uploaded. The cancel arrived while the last file was already being uploaded, so the run finished.': {
+        'de': 'Fertig: {ok}/{total} Datei(en) hochgeladen. Der Abbruch kam, als die letzte Datei schon hochgeladen wurde, deshalb lief der Durchgang zu Ende.',
+        'es': 'Hecho: {ok}/{total} archivo(s) subido(s). La cancelación llegó cuando el último archivo ya se estaba subiendo, así que la tanda terminó.',
+        'fr': 'Terminé : {ok}/{total} fichier(s) téléversé(s). L’annulation est arrivée alors que le dernier fichier était déjà en cours de téléversement ; le lot s’est donc terminé.',
+        'it': 'Fatto: {ok}/{total} file caricati. L’annullamento è arrivato mentre l’ultimo file era già in caricamento, quindi l’operazione è terminata.',
+    },
+    'Done: {ok}/{total} file(s) uploaded.': {
+        'de': 'Fertig: {ok}/{total} Datei(en) hochgeladen.',
+        'es': 'Hecho: {ok}/{total} archivo(s) subido(s).',
+        'fr': 'Terminé : {ok}/{total} fichier(s) téléversé(s).',
+        'it': 'Fatto: {ok}/{total} file caricati.',
+    },
+    'Upload cancelled': {
+        'de': 'Upload abgebrochen',
+        'es': 'Subida cancelada',
+        'fr': 'Téléversement annulé',
+        'it': 'Caricamento annullato',
+    },
+    'Upload complete': {
+        'de': 'Upload abgeschlossen',
+        'es': 'Subida completada',
+        'fr': 'Téléversement terminé',
+        'it': 'Caricamento completato',
+    },
+    'Details in the Log tab.': {
+        'de': 'Details im Protokoll.',
+        'es': 'Detalles en el registro.',
+        'fr': 'Détails dans le journal.',
+        'it': 'Dettagli nel registro.',
+    },
+    'Writing IPTC…': {
+        'de': 'IPTC wird geschrieben…',
+        'es': 'Escribiendo IPTC…',
+        'fr': 'Écriture des IPTC…',
+        'it': 'Scrittura IPTC…',
     },
 }

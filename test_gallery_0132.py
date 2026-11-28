@@ -31,22 +31,48 @@ class _Log:
 
 
 class _Resp:
-    def __init__(self, status, text=''):
+    def __init__(self, status, payload=None):
         self.status_code = status
-        self.text = text
+        self._payload = payload
+        self.text = '' if payload is None else str(payload)
+        self.content = self.text.encode()
+
+    def json(self):
+        if self._payload is None:
+            raise ValueError('no JSON')
+        return self._payload
+
+
+def page_answer(text):
+    """What action=query answers for a page (0.18.34: the gallery is read
+    through the API, with its timestamps). text None = missing page."""
+    page = {'title': 'Gallery page'}
+    if text is None:
+        page['missing'] = True
+    else:
+        page['revisions'] = [{'timestamp': '2026-11-01T10:00:00Z',
+                              'slots': {'main': {'content': text}}}]
+    return {'curtimestamp': '2026-11-01T10:05:00Z',
+            'query': {'pages': [page]}}
 
 
 def make_api(status, text=''):
     """An api object wired to a canned page response, with the write
-    captured instead of sent."""
+    captured instead of sent. status 404 = the page does not exist."""
     from cammello.api import MediaWikiApi
     api = MediaWikiApi.__new__(MediaWikiApi)
     api.log = _Log()
     api.api_url = 'https://commons.wikimedia.org/w/api.php'
-    api._request = lambda method, desc, **kw: _Resp(status, text)
+    if status == 404:
+        resp = _Resp(200, page_answer(None))
+    elif status == 200:
+        resp = _Resp(200, page_answer(text))
+    else:
+        resp = _Resp(status)
+    api._request = lambda method, desc, **kw: resp
     written = {}
-    api.set_page_content = lambda t, c, cm: written.update(
-        page=t, content=c, comment=cm)
+    api.set_page_content = lambda t, c, cm, **kw: written.update(
+        page=t, content=c, comment=cm, **kw)
     return api, written
 
 

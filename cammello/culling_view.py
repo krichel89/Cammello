@@ -602,23 +602,32 @@ class CullImageView(QGraphicsView):
         if keep_view and old_w and old_h:
             c = self.mapToScene(self.viewport().rect().center())
             rel_center = (c.x() / old_w, c.y() / old_h)
-        if self._notes:
-            # Baked into a COPY of the full frame, before any crop cut-out:
-            # the note coordinates refer to the full frame, and the tone
-            # pass (which made _full_pixmap) never touches the colours.
-            pm = pm.copy()
-            painter = QPainter(pm)
-            paint_notes(painter, self._notes, pm.width(), pm.height())
-            painter.end()
+        full_w, full_h = pm.width(), pm.height()
+        origin = None
         if self._crop_display:
             x, y, w, h = self._crop_display
-            rect = QRect(int(round(x * pm.width())),
-                         int(round(y * pm.height())),
-                         max(1, int(round(w * pm.width()))),
-                         max(1, int(round(h * pm.height()))))
+            rect = QRect(int(round(x * full_w)),
+                         int(round(y * full_h)),
+                         max(1, int(round(w * full_w))),
+                         max(1, int(round(h * full_h))))
             rect = rect.intersected(pm.rect())
             if rect.width() > 0 and rect.height() > 0:
                 pm = pm.copy(rect)
+                origin = rect.topLeft()
+        if self._notes:
+            # Baked into a COPY, never into _full_pixmap: the tone pass that
+            # made it must not see the notes. The coordinates refer to the
+            # FULL frame, so on a cut-out the painter is shifted by the
+            # crop's corner. 0.18.34: the cut-out is made first and only it
+            # is painted - painting a second full-size copy and cutting
+            # that cost twice the memory of a large preview.
+            if origin is None:
+                pm = pm.copy()
+            painter = QPainter(pm)
+            if origin is not None:
+                painter.translate(-origin.x(), -origin.y())
+            paint_notes(painter, self._notes, full_w, full_h)
+            painter.end()
         self._item.setPixmap(pm)
         self._scene.setSceneRect(QRectF(pm.rect()))
         if not keep_view:

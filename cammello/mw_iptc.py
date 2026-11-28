@@ -17,7 +17,8 @@ from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel, QLineEdit,
     QPushButton, QListWidget, QListWidgetItem, QSplitter, QComboBox,
     QCheckBox, QGroupBox, QMessageBox, QFileDialog, QTextEdit, QScrollArea,
-    QAbstractItemView, QDialog, QDialogButtonBox)
+    QAbstractItemView, QDialog, QDialogButtonBox, QProgressDialog,
+    QApplication)
 from PyQt5.QtCore import (Qt, QSize, QItemSelection,
                           QItemSelectionModel)
 
@@ -932,6 +933,9 @@ class MWIptcMixin:
                 continue
             remote = target if os.path.splitext(target)[1] else (
                 target + os.path.splitext(path)[1])
+            # 0.18.34: the Commons title as a file name - ':' or '?' are
+            # fine on Commons but not on Windows, '/' made sub-folders.
+            remote = iptc.safe_export_name(remote)
             write_path = path if inplace else os.path.join(export_dir, remote)
             out.append((path, write_path, remote))
         if not out:
@@ -940,20 +944,51 @@ class MWIptcMixin:
             return None
         return out
 
+    def _iptc_write_batch(self, targets, on_error):
+        """Write IPTC for every (path, write_path, remote) with a progress
+        dialog (0.18.34: the loop used to run with the window frozen - some
+        30 ms a file, so half a minute and more for a large batch).
+
+        -> [(path, write_path, remote, actual)] for the files written.
+        on_error(path, exception) is called for each failure.
+        """
+        done = []
+        progress = QProgressDialog(tr('Writing IPTC…'), tr('Cancel'), 0,
+                                   len(targets), self)
+        progress.setWindowModality(Qt.WindowModal)
+        progress.setMinimumDuration(400)
+        constants = self._iptc_constants()
+        try:
+            for i, (path, write_path, remote) in enumerate(targets):
+                progress.setValue(i)
+                QApplication.processEvents()
+                if progress.wasCanceled():
+                    break
+                try:
+                    actual = iptc.write_iptc(
+                        path, self._iptc_store.get(path, {}),
+                        constants=constants, target_path=write_path)
+                except Exception as e:
+                    on_error(path, e)
+                    continue
+                done.append((path, write_path, remote, actual))
+        finally:
+            progress.setValue(len(targets))
+            progress.close()
+        return done
+
     def _iptc_write_all(self):
         targets = self._iptc_write_targets()
         if not targets:
             return
-        written, failed = 0, 0
-        for path, write_path, _remote in targets:
-            try:
-                iptc.write_iptc(path, self._iptc_store.get(path, {}),
-                                constants=self._iptc_constants(),
-                                target_path=write_path)
-                written += 1
-            except Exception as e:
-                failed += 1
-                self._iptc_log(f'✗ "{os.path.basename(path)}": {e}')
+        failed = []
+
+        def _err(path, e):
+            failed.append(path)
+            self._iptc_log(f'✗ "{os.path.basename(path)}": {e}')
+
+        written = len(self._iptc_write_batch(targets, _err))
+        failed = len(failed)
         _msg = tr('IPTC written: {written} file(s), {failed} failed.').format(
             written=written, failed=failed)
         self._iptc_log(_msg)
@@ -981,17 +1016,22 @@ class MWIptcMixin:
             return
 
         # Write IPTC first; only successfully written files are uploaded.
+        def _err(path, e):
+            self._ftp_log('✗ ' + tr('IPTC write failed, file skipped: '
+                          '"{name}": {e}').format(
+                name=os.path.basename(path), e=e))
+
         files = []
-        for path, write_path, remote in targets:
-            try:
-                actual = iptc.write_iptc(path, self._iptc_store.get(path, {}),
-                                         constants=self._iptc_constants(),
-                                         target_path=write_path)
+        for path, write_path, remote, actual in self._iptc_write_batch(
+                targets, _err):
+            if os.path.splitext(path)[1].lower() in iptc.RAW_EXTS:
+                # 0.18.34: for a RAW, write_iptc returns the SIDECAR (that is
+                # where the metadata went) - and that sidecar used to be sent
+                # under the RAW's name. The RAW goes, and its .xmp with it.
+                files.append((write_path, remote))
+                files.append((actual, os.path.splitext(remote)[0] + '.xmp'))
+            else:
                 files.append((actual, remote))
-            except Exception as e:
-                self._ftp_log('✗ ' + tr('IPTC write failed, file skipped: '
-                              '"{name}": {e}').format(
-                    name=os.path.basename(path), e=e))
         if not files:
             QMessageBox.warning(self, 'FTP', tr('No file could be prepared.'))
             return

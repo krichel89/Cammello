@@ -183,7 +183,13 @@ class FlickrClient:
                 UPLOAD_URL, data=params,
                 files={'photo': (os.path.basename(path), f)},
                 timeout=max(self.timeout, 300))
-        root = ET.fromstring(r.text)
+        # 0.18.34: an error page (HTTP 5xx, a proxy's HTML) used to reach
+        # the XML parser and surfaced as a bare "syntax error: line 1".
+        try:
+            root = ET.fromstring(r.text)
+        except ET.ParseError:
+            raise FlickrError(f'upload: HTTP {r.status_code}, no usable '
+                              f'answer: {r.text[:200]}') from None
         if root.get('stat') != 'ok':
             err = root.find('err')
             msg = (err.get('msg') if err is not None else r.text[:200])
