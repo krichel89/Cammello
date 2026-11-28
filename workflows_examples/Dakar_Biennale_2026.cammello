@@ -1,0 +1,22 @@
+# Cammello workflow: Dak'Art 2026 (Dakar Biennale, 16th edition)
+#
+# Load it in Cammello: menu File > "Load workflow from file...", drop this
+# file on the window, or double-click it. Cammello shows what it sets and
+# asks first.
+#
+# Checked against Wikidata: Q142322762 is "Dakar Biennial 2026" (16th
+# edition of the Dakar Biennale, Q30460) and its Commons category (P373) is
+# "Dakar Biennale 2026".
+# Template {{WikiPortraits Dakar Biennale 2026}} as given by Harald
+# (Commons could not be reached from the build sandbox to confirm it).
+
+[[workflow]]
+key         = "dakar-biennale-2026"
+name        = "Dak'Art 2026 (Dakar Biennale)"
+hide_fields = ["camera_position", "object_position", "base_captions"]
+show_fields = []
+
+  [workflow.set]
+  templates      = "{{WikiPortraits Dakar Biennale 2026}}\n{{Do not crop}}"
+  categories     = "Dakar Biennale 2026"
+  created_during = "Q142322762"
