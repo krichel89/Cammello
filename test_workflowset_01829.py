@@ -16,6 +16,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 _HOME = tempfile.mkdtemp()
 os.environ['HOME'] = _HOME
 os.environ['USERPROFILE'] = _HOME          # Windows
+os.environ['CAMMELLO_NO_CAMPAIGNS'] = '1'  # 0.19.0: no seeded campaigns here
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PyQt5.QtWidgets import QApplication, QMessageBox

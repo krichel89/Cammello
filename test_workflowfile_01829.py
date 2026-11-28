@@ -19,6 +19,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 _HOME = tempfile.mkdtemp()
 os.environ['HOME'] = _HOME
 os.environ['USERPROFILE'] = _HOME          # Windows
+os.environ['CAMMELLO_NO_CAMPAIGNS'] = '1'  # 0.19.0: no seeded campaigns here
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 
@@ -229,38 +230,23 @@ w._load_workflow_file(False)
 main_window.QFileDialog.getOpenFileName = orig_dialog
 check('the menu action (bool argument) opens the file dialog, not a load',
       asked == [])
+# 0.19.0: no entry point from the UI any more - no menu item, no drop, no
+# start-up hand-over. The loader itself stays (called directly above).
 acts = [a for a in w.findChildren(type(w.menuBar().actions()[0]))
         if 'workflow from' in a.text().lower()]
-check('the menu entry exists', len(acts) >= 1)
-
-# drop on the window and on the table
+check('0.19.0: the "Load workflow from file" menu entry is gone', not acts)
+check('0.19.0: the campaigns folder entry exists', any(
+    'campaigns folder' in a.text().lower() for a in
+    w.findChildren(type(w.menuBar().actions()[0]))))
+check('0.19.0: the window no longer takes drops', not w.acceptDrops())
 mime = QMimeData()
 mime.setUrls([QUrl.fromLocalFile(fair)])
-check('the window recognises the dropped file',
-      w._workflow_paths(mime) == [fair])
-mime2 = QMimeData()
-mime2.setUrls([QUrl.fromLocalFile(os.path.join(SRC, 'a.jpg'))])
-check('a picture is not a workflow', w._workflow_paths(mime2) == [])
-check('the window accepts drops', w.acceptDrops())
-got = []
-w._load_workflow_file_deferred = lambda p: got.append(p)
-ev = QDropEvent(QPoint(5, 5), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier)
-w.dropEvent(ev)
-check('dropping on the window loads it', got == [fair], str(got))
-got.clear()
-w.table._on_workflow_dropped = lambda p: got.append(p)
+asked.clear()
 w.table.dropEvent(QDropEvent(QPoint(5, 5), Qt.CopyAction, mime,
                              Qt.LeftButton, Qt.NoModifier))
-check('dropping on the file table loads it too, adds no picture',
-      got == [fair] and w.table.rowCount() == 0, str(got))
+check('0.19.0: a .cammello dropped on the table asks nothing',
+      asked == [], str(asked))
 w.close()
-
-# ── 3. start-up and the macOS open event ────────────────────────────────────
-check('command line: only .cammello files are ours',
-      main_window._workflow_args(['Cammello', '--x', 'a.CAMMELLO', 'b.jpg'])
-      == ['a.CAMMELLO'])
-check('command line: nothing given', main_window._workflow_args(['Cammello'])
-      == [])
 
 flt = main_window._OpenFileFilter()
 
@@ -334,7 +320,8 @@ check('build.yml calls the script, and BEFORE the code signature',
       0 < i_decl < i_sign)
 
 # ── 5. the example file ─────────────────────────────────────────────────────
-ex = os.path.join(_HERE, 'workflows_examples', 'Frankfurter_Buchmesse_2026.cammello')
+ex = os.path.join(_HERE, 'cammello', 'assets', 'campaigns',
+                  'Frankfurter_Buchmesse_2026.cammello')
 e, n, er = wc.inspect_file(ex)
 check('the Buchmesse example is a valid workflow file', er is None and e,
       str(er))

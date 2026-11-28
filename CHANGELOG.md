@@ -4,6 +4,31 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.19.0 - 2026-11-28
+
+Test version (odd minor).
+
+### Added
+- Campaigns. Campaign workflows (one `.cammello` file per occasion, same
+  format as `workflows.toml`) now ship with Cammello in `assets/campaigns/`.
+  At start they are copied ONCE into `~/Cammello/workflows.d/`: an existing
+  file is never overwritten, and a file you deleted does not come back
+  (`campaigns_seen.txt` remembers every name that was ever copied). First
+  campaigns: Dak'Art 2026 (Dakar Biennale) and Frankfurter Buchmesse 2026.
+- The workflow dropdown shows the standard workflows of `workflows.toml`
+  first, then a separator, then the campaigns - newest first by the optional
+  `date = "2026"`, `"2026-11"` or `"2026-11-24"` in the file (undated last).
+- File menu: "Open campaigns folder..." shows `workflows.d`, where a campaign
+  is edited or deleted by hand.
+
+### Changed
+- Loading a single workflow file through the menu, by dropping it on the
+  window or by double-click / "Open with" is gone from the interface.
+  Campaigns come with the download instead. (The loader itself stays in the
+  code, with its tests.)
+- The example files moved from `workflows_examples/` to
+  `cammello/assets/campaigns/`.
+
 ## 0.18.34 - 2026-11-28
 
 ### Fixed

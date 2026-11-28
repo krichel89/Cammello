@@ -4438,6 +4438,36 @@ TRANSLATIONS = {
         'fr': 'Charge dans le tableau tous les fichiers téléversables d’un\nrépertoire, sans passer par le module de tri. Le répertoire\nseul, pas ses sous-répertoires.',
         'it': 'Carica nella tabella ogni file caricabile di una directory,\nsenza passare dal modulo di selezione. Solo la directory\nstessa, non le sue sottodirectory.',
     },
+    'Open &campaigns folder…': {
+        'de': '&Kampagnen-Ordner öffnen…',
+        'es': 'Abrir carpeta de &campañas…',
+        'fr': 'Ouvrir le dossier des &campagnes…',
+        'it': 'Apri la cartella delle &campagne…',
+    },
+    'Campaign workflows (one file each): edit one, or delete it - a deleted one does not come back.': {
+        'de': 'Kampagnen-Workflows (eine Datei je Kampagne): eine bearbeiten oder löschen – eine gelöschte kommt nicht wieder.',
+        'es': 'Flujos de campaña (un archivo por campaña): edita uno o bórralo; uno borrado no vuelve.',
+        'fr': 'Workflows de campagne (un fichier par campagne) : en modifier un ou le supprimer – un fichier supprimé ne revient pas.',
+        'it': 'Flussi di lavoro delle campagne (un file per campagna): modificane uno o eliminalo; uno eliminato non torna.',
+    },
+    'Campaigns': {
+        'de': 'Kampagnen',
+        'es': 'Campañas',
+        'fr': 'Campagnes',
+        'it': 'Campagne',
+    },
+    'The campaigns folder could not be opened: {error}': {
+        'de': 'Der Kampagnen-Ordner konnte nicht geöffnet werden: {error}',
+        'es': 'No se pudo abrir la carpeta de campañas: {error}',
+        'fr': 'Le dossier des campagnes n’a pas pu être ouvert : {error}',
+        'it': 'Impossibile aprire la cartella delle campagne: {error}',
+    },
+    'Campaign files (.cammello) are kept in the folder workflows.d next to this file.': {
+        'de': 'Kampagnen-Dateien (.cammello) liegen im Ordner workflows.d neben dieser Datei.',
+        'es': 'Los archivos de campaña (.cammello) se guardan en la carpeta workflows.d junto a este archivo.',
+        'fr': 'Les fichiers de campagne (.cammello) sont conservés dans le dossier workflows.d, à côté de ce fichier.',
+        'it': 'I file delle campagne (.cammello) sono conservati nella cartella workflows.d accanto a questo file.',
+    },
     'Open &workflow file…': {
         'de': 'Workflow-&Datei öffnen…',
         'es': 'Abrir archivo de &flujos…',

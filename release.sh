@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="0.18.34"
-NOTES_FILE="notes_01834.md"
+VERSION="0.19.0"
+NOTES_FILE="notes_0190.md"
 REPO_URL="https://github.com/krichel89/Cammello"
 
 # 30.09.2026: the repo is the folder this script lives in - on the Mac as on

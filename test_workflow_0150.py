@@ -68,9 +68,11 @@ check('buildings offers the camera location',
 # because felder_aus alone could not carry fields that are off by default.
 # 'set' joined in 0.18.29: the fields an event workflow REPLACES on a pick.
 # 'statements' joined in 0.18.33: fixed SDC claims.
+# 'date' joined in 0.19.0 (campaign order); 'campaign' only on campaigns.
 check('every entry carries the full set of fields',
-      all(set(wf) == {'key', 'label', 'hide', 'show', 'preset', 'example',
-                      'set', 'statements'}
+      all(set(wf) - {'date', 'campaign'} == {
+          'key', 'label', 'hide', 'show', 'preset', 'example',
+          'set', 'statements'}
           for wf in workflows.all_workflows()),
       str([sorted(wf) for wf in workflows.all_workflows()][:1]))
 check('the keys are unique',

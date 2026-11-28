@@ -1,8 +1,9 @@
 # Cammello workflow: Frankfurter Buchmesse 2026
 #
-# Load it in Cammello: menu File > "Load workflow from file...", drop this
-# file on the window, or double-click it. Cammello shows what it sets and
-# asks first.
+# A campaign file: it ships with Cammello (0.19.0) and is copied ONCE into
+# ~/Cammello/workflows.d/. After that the copy is yours - edit it, or delete
+# it (it does not come back). Menu File > "Open campaigns folder".
+# `date` decides the order in the dropdown: newest campaign first.
 #
 # Checked against Wikidata: Q141663636 is "Frankfurter Buchmesse 2026" and
 # its Commons category (P373) is "Frankfurter Buchmesse 2026".
@@ -12,6 +13,7 @@
 [[workflow]]
 key         = "frankfurter-buchmesse-2026"
 name        = "Frankfurter Buchmesse 2026"
+date        = "2026-10"
 hide_fields = ["camera_position", "object_position", "base_captions"]
 show_fields = []
 

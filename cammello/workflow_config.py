@@ -59,14 +59,26 @@ Design decisions:
     property. Cammello does not check the value against the property's
     datatype - Wikibase does, and rejects a wrong one.
 
+  * 0.19.0: CAMPAIGNS. A campaign is a workflow file (same TOML) for ONE
+    occasion. The ones that ship with Cammello live in assets/campaigns/ and
+    are copied ONCE into workflows.d (seed_campaigns): never overwritten,
+    and a file the user deleted is not copied again (workflows.d/
+    campaigns_seen.txt remembers every name it ever copied). The dropdown
+    shows the workflows of workflows.toml first, then a separator, then the
+    campaigns, newest first by their optional `date = "YYYY[-MM[-DD]]"`.
+    Loading a single file through the menu, a drop or a double-click is
+    gone from the UI; install_file/inspect_file stay as tested library code.
+
 Qt-free apart from what .constants drags in (QRegExp/QStandardPaths at
 import time, no QApplication needed), so plain logic tests can use it.
 """
+import datetime
 import os
+import re
 import tomllib
 from .sdc import STATEMENT_PROPERTY_RE
 
-from .constants import APP_NAME
+from .constants import APP_NAME, asset_path
 
 FILENAME = 'workflows.toml'
 
@@ -255,6 +267,7 @@ def user_dir():
 
 
 ENV_OVERRIDE = 'CAMMELLO_WORKFLOWS'
+ENV_NO_CAMPAIGNS = 'CAMMELLO_NO_CAMPAIGNS'
 
 # Passed-on workflow files (0.18.29).
 EXT = '.cammello'
@@ -264,6 +277,8 @@ MAX_FILE_BYTES = 64 * 1024      # a workflow is a few lines; this is generous
 # end up in the description of every upload.
 SENSITIVE_FIELDS = ('lizenz', 'autor', 'ersteller', 'quelle', 'genehmigung')
 ORIGINS = {}    # key -> file name in workflows.d, for those entries
+CAMPAIGNS_DIR = 'campaigns'     # inside cammello/assets
+SEEN_FILE = 'campaigns_seen.txt'    # inside workflows.d
 
 
 def path():
@@ -334,7 +349,7 @@ def template_text(translate=None):
         lines.append(f'#   {external_name(name).ljust(width)}  {shown}{note}')
     lines += [
         '#',
-        f'# {tr("Workflows you load from a .cammello file are kept in the folder workflows.d next to this file.")}',
+        f'# {tr("Campaign files (.cammello) are kept in the folder workflows.d next to this file.")}',
         '#',
         f'# {tr("Anything Cammello cannot make sense of is listed in the log;")}',
         f'# {tr("a broken file never stops the program - the built-in")}',
@@ -540,6 +555,32 @@ def _field_list(raw, option, where, warnings):
     return out
 
 
+_DATE_RE = re.compile(r'^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$')
+
+
+def _clean_date(raw, where, warnings):
+    """A campaign's `date` as sortable text 'YYYY-MM-DD' (missing month/day
+    become 01), or None. A TOML date is accepted as well as a string."""
+    if raw is None:
+        return None
+    if isinstance(raw, (datetime.date, datetime.datetime)):
+        return f'{raw.year:04d}-{raw.month:02d}-{raw.day:02d}'
+    if isinstance(raw, str):
+        m = _DATE_RE.match(raw.strip())
+        if m:
+            year, month, day = (int(m.group(1)), int(m.group(2) or 1),
+                                int(m.group(3) or 1))
+            try:
+                datetime.date(year, month, day)
+            except ValueError:
+                pass
+            else:
+                return f'{year:04d}-{month:02d}-{day:02d}'
+    warnings.append(f'{where}: date ignored (use "2026", "2026-11" or '
+                    f'"2026-11-24")')
+    return None
+
+
 def _parse(data, warnings):
     """Turn parsed TOML into workflow entries. Raises ValueError if there
     is nothing usable at all, so the caller can fall back cleanly."""
@@ -573,6 +614,7 @@ def _parse(data, warnings):
         out.append({
             'key': key,
             'label': label.strip(),
+            'date': _clean_date(raw.get('date'), where, warnings),
             'hide': hide,
             'show': show,
             'preset': _clean_map(_pick(raw, 'prefill', 'vorbelegung'),
@@ -616,6 +658,13 @@ def load(translate=None):
                         set=dict(w.get('set', {})),
                         statements=dict(w.get('statements', {})))
                    for w in BUILTIN]
+    if (path() == os.path.join(user_dir(), FILENAME)
+            and not os.environ.get(ENV_NO_CAMPAIGNS)):
+        # Only in the real user folder: CAMMELLO_WORKFLOWS (tests, support)
+        # or a test that points path() elsewhere gets no campaigns copied;
+        # CAMMELLO_NO_CAMPAIGNS=1 switches it off for tests that redirect
+        # only HOME.
+        seed_campaigns()
     _load_extras(entries, warnings)
     LAST_WARNINGS = warnings
     _cache = entries
@@ -658,7 +707,8 @@ def _parse_bytes(raw, where):
 
 
 def _load_extras(entries, warnings):
-    """Append the workflows of workflows.d to `entries`, in file-name order.
+    """Append the campaigns of workflows.d to `entries`: newest `date`
+    first, undated ones last, ties by file name.
 
     A key that is already taken (by workflows.toml, a built-in or an
     earlier file) is ignored with a warning - the user's own file wins.
@@ -672,6 +722,7 @@ def _load_extras(entries, warnings):
     except OSError:
         return
     taken = {w['key'] for w in entries}
+    found_all = []
     for name in names:
         try:
             with open(os.path.join(folder, name), 'rb') as fh:
@@ -691,7 +742,75 @@ def _load_extras(entries, warnings):
                 continue
             taken.add(wf['key'])
             ORIGINS[wf['key']] = name
-            entries.append(wf)
+            wf['campaign'] = True
+            found_all.append((name, wf))
+    # Stable sorts: first by file name (already), then newest date first.
+    dated = [(n, w) for n, w in found_all if w.get('date')]
+    undated = [(n, w) for n, w in found_all if not w.get('date')]
+    dated.sort(key=lambda nw: nw[1]['date'], reverse=True)
+    entries.extend(w for _n, w in dated + undated)
+
+
+def bundled_campaigns_dir():
+    """The campaign files that ship with Cammello."""
+    return asset_path(CAMPAIGNS_DIR)
+
+
+def seed_campaigns(src=None, dest=None):
+    """Copy the bundled campaign files into workflows.d - ONCE each.
+
+    A file is copied only if (a) its name is not in campaigns_seen.txt and
+    (b) nothing of that name is there. Never overwrites: what the user
+    edited stays. A name is written to campaigns_seen.txt whether it was
+    copied or already existed, so a file the user deletes later does not
+    come back at the next start. (Consequence: a corrected version of a
+    shipped campaign needs a new file name to reach existing users.)
+    Returns the names copied. Never raises.
+    """
+    src = src or bundled_campaigns_dir()
+    dest = dest or extras_dir()
+    copied = []
+    try:
+        names = sorted(n for n in os.listdir(src) if n.lower().endswith(EXT))
+    except OSError:
+        return copied
+    if not names:
+        return copied
+    seen_path = os.path.join(dest, SEEN_FILE)
+    try:
+        with open(seen_path, encoding='utf-8') as fh:
+            seen = {ln.strip() for ln in fh if ln.strip()}
+    except OSError:
+        seen = set()
+    fresh = [n for n in names if n not in seen]
+    if not fresh:
+        return copied
+    try:
+        os.makedirs(dest, exist_ok=True)
+    except OSError:
+        return copied
+    for name in fresh:
+        target = os.path.join(dest, name)
+        try:
+            if not os.path.exists(target):
+                with open(os.path.join(src, name), 'rb') as fh:
+                    raw = fh.read(MAX_FILE_BYTES + 1)
+                if len(raw) > MAX_FILE_BYTES:
+                    continue
+                tmp = target + '.part'
+                with open(tmp, 'wb') as fh:
+                    fh.write(raw)
+                os.replace(tmp, target)
+                copied.append(name)
+            seen.add(name)
+        except OSError:
+            continue        # tried again at the next start
+    try:
+        with open(seen_path, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write('\n'.join(sorted(seen)) + '\n')
+    except OSError:
+        pass
+    return copied
 
 
 _WINDOWS_RESERVED = {'CON', 'PRN', 'AUX', 'NUL'} | {

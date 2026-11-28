@@ -116,9 +116,6 @@ class MainWindow(FlickrMixin,
         self.emitter = emitter
         self.gui_handler = gui_handler
         self.log_path = log_path
-        # 0.18.29: a .cammello workflow file dropped anywhere on the window.
-        self.setAcceptDrops(True)
-
         # Translated column headers: an INSTANCE attribute, so tr() runs
         # after main() selected the language (the class attribute stays as
         # the English fallback).
@@ -337,8 +334,7 @@ class MainWindow(FlickrMixin,
         # It presets and shows/hides fields; the workflow-specific controls
         # follow it via _apply_workflow_visibility().
         self.workflow_combo = QComboBox()
-        for _wf in workflows.all_workflows():
-            self.workflow_combo.addItem(tr(_wf['label']), _wf['key'])
+        self._fill_workflow_combo(self.workflow_combo)
         self.workflow_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.workflow_combo.setToolTip(tr(
             'Presets templates, category suggestions and structured data for '
@@ -429,7 +425,6 @@ class MainWindow(FlickrMixin,
         self.table = FileDropTableWidget(
             0, len(self.COLS),
             on_files_dropped=self._add_dropped_files,
-            on_workflow_dropped=self._load_workflow_file_deferred,
             logger=self.logger,
             on_rename=self._rename_selected)
         self.table.setHorizontalHeaderLabels(self.COLS)
@@ -1288,30 +1283,26 @@ class MainWindow(FlickrMixin,
         self.logger.info('Opening workflow file %r.', target)
         QDesktopServices.openUrl(QUrl.fromLocalFile(target))
 
-    # ── Passed-on workflow files (.cammello, 0.18.29) ────────────────────
+    # ── Campaign files (.cammello) ───────────────────────────────────────
+    # 0.19.0: the campaigns ship with Cammello and are copied into
+    # workflows.d (see workflow_config.seed_campaigns). Loading a file by
+    # menu, drop or double-click is gone from the UI; the loader below
+    # stays as tested code for a later use.
 
-    @staticmethod
-    def _workflow_paths(mime):
-        """The local .cammello files named by a drag or drop."""
-        if mime is None or not mime.hasUrls():
-            return []
-        return [u.toLocalFile() for u in mime.urls()
-                if u.isLocalFile()
-                and u.toLocalFile().lower().endswith(workflow_config.EXT)]
-
-    def dragEnterEvent(self, event):
-        if self._workflow_paths(event.mimeData()):
-            event.acceptProposedAction()
-        else:
-            super().dragEnterEvent(event)
-
-    def dropEvent(self, event):
-        paths = self._workflow_paths(event.mimeData())
-        if paths:
-            event.acceptProposedAction()
-            self._load_workflow_file_deferred(paths[0])
-        else:
-            super().dropEvent(event)
+    def _open_campaigns_folder(self):
+        """Show workflows.d: edit a campaign there, or delete one."""
+        folder = workflow_config.extras_dir()
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError as e:
+            self.logger.error('Campaigns folder %r: %s', folder, e)
+            QMessageBox.warning(
+                self, tr('Campaigns'),
+                tr('The campaigns folder could not be opened: {error}')
+                .format(error=e))
+            return
+        self.logger.info('Opening campaigns folder %r.', folder)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
 
     def _load_workflow_file_deferred(self, src):
         """After the drag has ended: a modal dialog opened from inside a
@@ -1404,17 +1395,26 @@ class MainWindow(FlickrMixin,
         self._rebuild_workflow_combo(wanted)
         self._report_workflow_problems(spoken=True)
 
+    @staticmethod
+    def _fill_workflow_combo(cb):
+        """Standard workflows first, then a separator, then the campaigns
+        (newest first - the order workflow_config already put them in)."""
+        cb.clear()
+        separated = False
+        for wf in workflows.all_workflows():
+            if wf.get('campaign') and not separated and cb.count():
+                cb.insertSeparator(cb.count())
+                separated = True
+            # tr() on a label the user invented simply returns it unchanged.
+            cb.addItem(tr(wf['label']), wf['key'])
+
     def _rebuild_workflow_combo(self, wanted=None):
         """Fill the workflow dropdown from the current file."""
         cb = getattr(self, 'workflow_combo', None)
         if cb is None:
             return
-        entries = workflows.all_workflows()
         blocked = cb.blockSignals(True)
-        cb.clear()
-        for wf in entries:
-            # tr() on a label the user invented simply returns it unchanged.
-            cb.addItem(tr(wf['label']), wf['key'])
+        self._fill_workflow_combo(cb)
         index = cb.findData(wanted if wanted is not None
                             else workflows.default_key())
         if index < 0:
@@ -2823,15 +2823,11 @@ def main():
     # after the music one shipped. Offered here rather than merged
     # silently: the file is his.
     QTimer.singleShot(700, window.offer_missing_workflows)
-    # 0.18.29: a .cammello file the app was started with (or that macOS
-    # handed over while it was starting) - after the two offers above, so
-    # the dialogs do not pile up. From now on the filter forwards directly.
-    opener.handler = window._open_from_system
-    first = _workflow_args(argv) + opener.pending
+    # 0.19.0: a .cammello file the app is started with (Windows "Open
+    # with", macOS file-open event) is no longer loaded - campaigns come
+    # with Cammello. Drop what the system hands over so it does not pile up.
+    opener.handler = lambda _p: None
     opener.pending = []
-    if first:
-        QTimer.singleShot(1300, lambda: [window._open_from_system(p)
-                                         for p in first])
     sys.exit(app.exec())
 
 

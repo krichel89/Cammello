@@ -231,10 +231,10 @@ class MenusMixin:
         self._act(menu, tr('Open &workflow file…'), '_open_workflow_file',
                   None, tr('Edit the workflows in a text editor.'),
                   QAction.NoRole)
-        self._act(menu, tr('Load workflow from &file…'), '_load_workflow_file',
-                  None, tr('Load a workflow file (.cammello) someone passed '
-                           'on: templates, categories and event for one '
-                           'occasion.'),
+        self._act(menu, tr('Open &campaigns folder…'),
+                  '_open_campaigns_folder', None,
+                  tr('Campaign workflows (one file each): edit one, or '
+                     'delete it - a deleted one does not come back.'),
                   QAction.NoRole)
         self._act(menu, tr('Reload &workflows'), '_reload_workflows',
                   None, tr('Read the workflow file again after editing it.'),
