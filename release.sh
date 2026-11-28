@@ -5,6 +5,8 @@
 # you only run
 #     git pull          (or: git fetch origin && git merge --ff-only origin/main)
 #     bash release.sh   (Mac: ./release.sh - Windows: Git Bash, bash release.sh)
+# `bash release.sh wikidata` repeats ONLY the Wikidata step for a version that
+# is already released (after an interrupted run).
 # This script commits NOTHING. It reads the version from
 # cammello/constants.py, checks that your folder is exactly origin/main, tags
 # that commit, pushes the tag, creates the GitHub release (which starts the
@@ -36,6 +38,21 @@ NOTES_FILE="notes_${VERSION//./}.md"
 echo "== Cammello release v${VERSION}"
 echo "   Ordner: ${REPO_DIR}"
 
+MODE="${1:-release}"
+case "$MODE" in
+  release|wikidata) ;;
+  *) echo "FEHLER: unbekannter Modus '${MODE}'. Erlaubt: (nichts) oder 'wikidata'." >&2; exit 1 ;;
+esac
+
+if [ "$MODE" = "wikidata" ]; then
+  # Only the Wikidata step, for a version that is ALREADY released (e.g. the
+  # first attempt was interrupted by Wikidata's maxlag). No tag, no release.
+  echo "   Modus: nur Wikidata P348 nachholen."
+  command -v git >/dev/null 2>&1 || { echo "FEHLER: git nicht gefunden." >&2; exit 1; }
+  git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1 || {
+    echo "FEHLER: Tag v${VERSION} gibt es auf GitHub noch nicht - erst releasen (bash release.sh)." >&2
+    exit 1; }
+else
 # --- Preconditions: stop with a clear sentence before anything is changed ----
 command -v git >/dev/null 2>&1 || { echo "FEHLER: git nicht gefunden." >&2; exit 1; }
 command -v gh >/dev/null 2>&1 || {
@@ -90,6 +107,8 @@ echo "== 3/3 GitHub-Release (startet die Builds in GitHub Actions)"
 gh release create "v${VERSION}" \
   --title "v${VERSION}" \
   --notes "📄 Release notes: [${NOTES_FILE}](${REPO_URL}/blob/v${VERSION}/${NOTES_FILE})  ·  Full changelog: [CHANGELOG.md](${REPO_URL}/blob/v${VERSION}/CHANGELOG.md)"
+
+fi
 
 # --- Wikidata: register the new version as P348 -----------------------------
 QID="Q140509313"
