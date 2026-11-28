@@ -13,6 +13,14 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Every failure is reported with its line, never silently.
 trap 'echo; echo "FEHLER in release.sh, Zeile ${LINENO}: ${BASH_COMMAND}" >&2' ERR
 
+# Windows (Git Bash) closes the window the moment the script ends, so an error
+# can not be read. Keep the window open at the end (only in a real terminal)
+# and write everything to a log outside the repo (git add -A must not pick it
+# up).
+RELEASE_LOG="${HOME}/cammello-release.log"
+exec > >(tee "$RELEASE_LOG") 2>&1
+trap 'rc=$?; echo; echo "Ende (Code ${rc}). Log: ${RELEASE_LOG}"; if [ -t 0 ]; then read -r -p "Enter zum Schliessen ... " _ || true; fi' EXIT
+
 cd "$REPO_DIR"
 echo "== Cammello release v${VERSION}"
 echo "   Ordner: ${REPO_DIR}"
