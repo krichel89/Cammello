@@ -116,6 +116,9 @@ class MainWindow(FlickrMixin,
         self.emitter = emitter
         self.gui_handler = gui_handler
         self.log_path = log_path
+        # 0.18.29: a .cammello workflow file dropped anywhere on the window.
+        self.setAcceptDrops(True)
+
         # Translated column headers: an INSTANCE attribute, so tr() runs
         # after main() selected the language (the class attribute stays as
         # the English fallback).
@@ -426,6 +429,7 @@ class MainWindow(FlickrMixin,
         self.table = FileDropTableWidget(
             0, len(self.COLS),
             on_files_dropped=self._add_dropped_files,
+            on_workflow_dropped=self._load_workflow_file_deferred,
             logger=self.logger,
             on_rename=self._rename_selected)
         self.table.setHorizontalHeaderLabels(self.COLS)
@@ -1298,10 +1302,35 @@ class MainWindow(FlickrMixin,
         QDesktopServices.openUrl(QUrl.fromLocalFile(target))
 
     # ── Campaign files (.cammello) ───────────────────────────────────────
-    # 0.19.0: the campaigns ship with Cammello and are copied into
-    # workflows.d (see workflow_config.seed_campaigns). Loading a file by
-    # menu, drop or double-click is gone from the UI; the loader below
-    # stays as tested code for a later use.
+    # 0.19.0: the campaigns that ship with Cammello are copied into
+    # workflows.d (see workflow_config.seed_campaigns). 0.19.2: and anyone
+    # can pass a file on - loading it by menu, drop or double-click works
+    # again (it was taken out in 0.19.0 and put back: "jeder soll so eine
+    # Datei verteilen koennen"). The file is shown first and only installed
+    # after a yes.
+
+    @staticmethod
+    def _workflow_paths(mime):
+        """The local .cammello files named by a drag or drop."""
+        if mime is None or not mime.hasUrls():
+            return []
+        return [u.toLocalFile() for u in mime.urls()
+                if u.isLocalFile()
+                and u.toLocalFile().lower().endswith(workflow_config.EXT)]
+
+    def dragEnterEvent(self, event):
+        if self._workflow_paths(event.mimeData()):
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dropEvent(self, event):
+        paths = self._workflow_paths(event.mimeData())
+        if paths:
+            event.acceptProposedAction()
+            self._load_workflow_file_deferred(paths[0])
+        else:
+            super().dropEvent(event)
 
     def _open_campaigns_folder(self):
         """Show workflows.d: edit a campaign there, or delete one."""
@@ -1390,6 +1419,9 @@ class MainWindow(FlickrMixin,
                 tr('The workflow could not be stored: {e}').format(e=err))
             return
         key = entries[0]['key']
+        # 0.19.2: a campaign somebody passed on counts as used - an old one
+        # must not drop out of the list the moment it was loaded.
+        workflows.mark_used(key)
         self._rebuild_workflow_combo(wanted=key)
         self._apply_workflow_sets(key)
         self.logger.info('Workflow file %r loaded%s: %s.', src,
@@ -2882,11 +2914,16 @@ def main():
     # after the music one shipped. Offered here rather than merged
     # silently: the file is his.
     QTimer.singleShot(700, window.offer_missing_workflows)
-    # 0.19.0: a .cammello file the app is started with (Windows "Open
-    # with", macOS file-open event) is no longer loaded - campaigns come
-    # with Cammello. Drop what the system hands over so it does not pile up.
-    opener.handler = lambda _p: None
+    # 0.18.29: a .cammello file the app was started with (or that macOS
+    # handed over while it was starting) - after the two offers above, so
+    # the dialogs do not pile up. From now on the filter forwards directly.
+    # (0.19.0 dropped this, 0.19.2 restored it.)
+    opener.handler = window._open_from_system
+    first = _workflow_args(argv) + opener.pending
     opener.pending = []
+    if first:
+        QTimer.singleShot(1300, lambda: [window._open_from_system(p)
+                                         for p in first])
     sys.exit(app.exec())
 
 

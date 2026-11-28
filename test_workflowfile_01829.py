@@ -230,23 +230,41 @@ w._load_workflow_file(False)
 main_window.QFileDialog.getOpenFileName = orig_dialog
 check('the menu action (bool argument) opens the file dialog, not a load',
       asked == [])
-# 0.19.0: no entry point from the UI any more - no menu item, no drop, no
-# start-up hand-over. The loader itself stays (called directly above).
 acts = [a for a in w.findChildren(type(w.menuBar().actions()[0]))
         if 'workflow from' in a.text().lower()]
-check('0.19.0: the "Load workflow from file" menu entry is gone', not acts)
-check('0.19.0: the campaigns folder entry exists', any(
+check('the menu entry exists', len(acts) >= 1)
+check('0.19.2: and the campaigns folder entry is there too', any(
     'campaigns folder' in a.text().lower() for a in
     w.findChildren(type(w.menuBar().actions()[0]))))
-check('0.19.0: the window no longer takes drops', not w.acceptDrops())
+
+# drop on the window and on the table
 mime = QMimeData()
 mime.setUrls([QUrl.fromLocalFile(fair)])
-asked.clear()
+check('the window recognises the dropped file',
+      w._workflow_paths(mime) == [fair])
+mime2 = QMimeData()
+mime2.setUrls([QUrl.fromLocalFile(os.path.join(SRC, 'a.jpg'))])
+check('a picture is not a workflow', w._workflow_paths(mime2) == [])
+check('the window accepts drops', w.acceptDrops())
+got = []
+w._load_workflow_file_deferred = lambda p: got.append(p)
+ev = QDropEvent(QPoint(5, 5), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier)
+w.dropEvent(ev)
+check('dropping on the window loads it', got == [fair], str(got))
+got.clear()
+w.table._on_workflow_dropped = lambda p: got.append(p)
 w.table.dropEvent(QDropEvent(QPoint(5, 5), Qt.CopyAction, mime,
                              Qt.LeftButton, Qt.NoModifier))
-check('0.19.0: a .cammello dropped on the table asks nothing',
-      asked == [], str(asked))
+check('dropping on the file table loads it too, adds no picture',
+      got == [fair] and w.table.rowCount() == 0, str(got))
 w.close()
+
+# ── 3. start-up and the macOS open event ────────────────────────────────────
+check('command line: only .cammello files are ours',
+      main_window._workflow_args(['Cammello', '--x', 'a.CAMMELLO', 'b.jpg'])
+      == ['a.CAMMELLO'])
+check('command line: nothing given', main_window._workflow_args(['Cammello'])
+      == [])
 
 flt = main_window._OpenFileFilter()
 

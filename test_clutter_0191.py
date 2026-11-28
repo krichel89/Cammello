@@ -187,6 +187,26 @@ check('used campaigns first: last picked on top',
       data[2:4] == ['c-old', 'c-new'], str(data))
 w.close()
 
+# 0.19.2: an OLD campaign somebody passed on, loaded from a file, stays
+# visible (it counts as used) - it must not vanish the moment it is loaded.
+passed = os.path.join(tempfile.mkdtemp(), 'Old_Festival.cammello')
+d_old = (datetime.date.today() - datetime.timedelta(days=1000)).isoformat()
+with open(passed, 'w', encoding='utf-8') as fh:
+    fh.write(f'[[workflow]]\nkey = "passed-on"\nname = "Passed on"\n'
+             f'date = "{d_old}"\n  [workflow.set]\n  categories = "Old"\n')
+QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
+w4 = Cammello.MainWindow(logger, emitter, gui_handler, log_path)
+w4._load_workflow_file(passed)
+check('a loaded old campaign is in the dropdown and selected',
+      w4.workflow_combo.findData('passed-on') >= 0
+      and w4.current_workflow() == 'passed-on')
+check('and recorded as used', 'passed-on' in wc.load_usage())
+w4.close()
+w5 = Cammello.MainWindow(logger, emitter, gui_handler, log_path)
+check('after a restart it is still listed',
+      w5.workflow_combo.findData('passed-on') >= 0)
+w5.close()
+
 # a saved selection that is old and was never "used" stays reachable
 os.remove(wc.usage_path())
 w2 = Cammello.MainWindow(logger, emitter, gui_handler, log_path)

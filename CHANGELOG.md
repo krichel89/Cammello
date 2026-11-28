@@ -4,6 +4,22 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.19.2 - 2026-11-28
+
+Test version (odd minor).
+
+### Added
+- Anyone can pass a campaign on: loading a `.cammello` file works again -
+  File > "Load workflow from file...", dropping the file on the window, and
+  double-click / "Open with" (Windows, macOS) or starting Cammello with the
+  file. Cammello shows what the file sets and asks first; the file is stored
+  in `~/Cammello/workflows.d/` next to the shipped campaigns. (Taken out in
+  0.19.0, put back here.)
+
+### Changed
+- A campaign loaded from a file counts as used, so an old one does not drop
+  out of the dropdown at once (see 0.19.1).
+
 ## 0.19.1 - 2026-11-28
 
 Test version (odd minor). Includes 0.19.0, which was never released.
