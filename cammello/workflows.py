@@ -35,6 +35,22 @@ def all_workflows():
     return list(workflow_config.load())
 
 
+# Data of the dropdown entry that opens the list of hidden campaigns.
+OLDER_KEY = '__older__'
+
+
+def dropdown(keep=(), today=None):
+    """(standard, campaigns, hidden) - see workflow_config.dropdown_layout.
+    `keep`: keys that must stay visible (the current selection)."""
+    return workflow_config.dropdown_layout(
+        workflow_config.load(), today=today, keep=keep)
+
+
+def mark_used(key):
+    """Remember that the user picked `key` (campaigns only)."""
+    return workflow_config.mark_used(key)
+
+
 def keys():
     """The stable workflow keys in dropdown order."""
     return [w['key'] for w in all_workflows()]

@@ -4,6 +4,27 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.19.1 - 2026-11-28
+
+Test version (odd minor). Includes 0.19.0, which was never released.
+
+### Added
+- Against clutter: a campaign that is older than a year (by its `date`) and
+  that you never picked on this computer no longer appears in the workflow
+  dropdown. "Older campaigns..." at the end of the list shows them; picking
+  one brings it back for good. Campaigns without a `date` never hide.
+- Campaigns you picked before come first in the list, the most recently used
+  on top, then the others newest first. A selected or saved campaign is never
+  hidden. What was picked is remembered per computer in
+  `~/Cammello/workflow_usage.json`.
+
+### Changed
+- `release.sh` is generic (macOS and Windows/Git Bash): it reads the version
+  from `cammello/constants.py`, derives the notes file name, commits nothing
+  and releases exactly what is on `origin/main` (it refuses to run from a
+  dirty folder, a folder behind GitHub, or when the tag exists). Tag, GitHub
+  release and Wikidata P348 as before.
+
 ## 0.19.0 - 2026-11-28
 
 Test version (odd minor).

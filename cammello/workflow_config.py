@@ -69,10 +69,20 @@ Design decisions:
     Loading a single file through the menu, a drop or a double-click is
     gone from the UI; install_file/inspect_file stay as tested library code.
 
+  * 0.19.1: AGAINST CLUTTER. With dozens of campaigns a photographer needs a
+    handful. A campaign is HIDDEN from the dropdown when it is older than a
+    year (by its `date`) AND has never been picked on this computer; an
+    "Older campaigns..." entry at the end of the list still reaches it, and
+    picking it once makes it permanent. Campaigns used before come first
+    (most recently used on top), then the unused ones, newest first. A
+    campaign without a `date` never expires. Usage is a small JSON file
+    beside workflows.toml (workflow_usage.json), per computer.
+
 Qt-free apart from what .constants drags in (QRegExp/QStandardPaths at
 import time, no QApplication needed), so plain logic tests can use it.
 """
 import datetime
+import json
 import os
 import re
 import tomllib
@@ -279,6 +289,8 @@ SENSITIVE_FIELDS = ('lizenz', 'autor', 'ersteller', 'quelle', 'genehmigung')
 ORIGINS = {}    # key -> file name in workflows.d, for those entries
 CAMPAIGNS_DIR = 'campaigns'     # inside cammello/assets
 SEEN_FILE = 'campaigns_seen.txt'    # inside workflows.d
+USAGE_FILE = 'workflow_usage.json'  # beside workflows.toml
+HIDE_AFTER_DAYS = 365               # unused campaigns older than this hide
 
 
 def path():
@@ -749,6 +761,88 @@ def _load_extras(entries, warnings):
     undated = [(n, w) for n, w in found_all if not w.get('date')]
     dated.sort(key=lambda nw: nw[1]['date'], reverse=True)
     entries.extend(w for _n, w in dated + undated)
+
+
+# ── Against clutter (0.19.1) ─────────────────────────────────────────────
+
+def usage_path():
+    """workflow_usage.json beside workflows.toml (so CAMMELLO_WORKFLOWS
+    moves it along and tests stay isolated)."""
+    return os.path.join(os.path.dirname(path()), USAGE_FILE)
+
+
+def load_usage():
+    """{key: 'YYYY-MM-DD'} - when a campaign was last picked here. Never
+    raises: a missing or damaged file is simply "nothing used yet"."""
+    try:
+        with open(usage_path(), encoding='utf-8') as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {k: v for k, v in raw.items()
+            if isinstance(k, str) and isinstance(v, str)
+            and _DATE_RE.match(v)}
+
+
+def mark_used(key, today=None):
+    """Remember that campaign `key` was picked today. Only campaigns are
+    recorded. Written atomically; never raises. Returns True if written."""
+    load()
+    if key not in ORIGINS:
+        return False
+    today = today or datetime.date.today()
+    usage = load_usage()
+    stamp = f'{today.year:04d}-{today.month:02d}-{today.day:02d}'
+    if usage.get(key) == stamp:
+        return False
+    usage[key] = stamp
+    target = usage_path()
+    tmp = target + '.part'
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as fh:
+            json.dump(usage, fh, indent=1, sort_keys=True)
+        os.replace(tmp, target)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
+    return True
+
+
+def dropdown_layout(entries, usage=None, today=None, keep=()):
+    """(standard, campaigns, hidden) for the workflow dropdown.
+
+    standard    the workflows of workflows.toml, in file order
+    campaigns   shown: campaigns picked before (last used first), then the
+                rest by date, newest first
+    hidden      campaigns reachable only through "Older campaigns...":
+                older than HIDE_AFTER_DAYS by `date` and never picked
+
+    A campaign without a date, one in `keep` (the current selection) and
+    one that was ever picked is never hidden.
+    """
+    usage = load_usage() if usage is None else usage
+    today = today or datetime.date.today()
+    limit = (today - datetime.timedelta(days=HIDE_AFTER_DAYS)).isoformat()
+    keep = set(keep or ())
+    standard = [w for w in entries if not w.get('campaign')]
+    used, fresh, hidden = [], [], []
+    for wf in (w for w in entries if w.get('campaign')):
+        if wf['key'] in usage:
+            used.append(wf)
+        elif (wf['key'] in keep or not wf.get('date')
+              or wf['date'] >= limit):
+            fresh.append(wf)
+        else:
+            hidden.append(wf)
+    used.sort(key=lambda w: (usage[w['key']], w.get('date') or ''),
+              reverse=True)
+    return standard, used + fresh, hidden
 
 
 def bundled_campaigns_dir():

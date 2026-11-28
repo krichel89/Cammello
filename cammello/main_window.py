@@ -9,7 +9,7 @@ from PyQt5.QtWidgets import (
     QGroupBox, QFormLayout, QHeaderView, QAbstractItemView, QDialog,
     QDialogButtonBox, QCheckBox, QStatusBar, QTabWidget, QPlainTextEdit,
     QStyledItemDelegate, QComboBox, QScrollArea, QCompleter,
-    QProgressDialog)
+    QProgressDialog, QInputDialog)
 from PyQt5.QtCore import (QT_VERSION_STR,
                           Qt, QThread, pyqtSignal, QSettings, QObject, QUrl,
                           QSize, QRegExp, QTimer, QStringListModel, QEvent,
@@ -335,6 +335,7 @@ class MainWindow(FlickrMixin,
         # follow it via _apply_workflow_visibility().
         self.workflow_combo = QComboBox()
         self._fill_workflow_combo(self.workflow_combo)
+        self._workflow_prev = self.workflow_combo.currentData()
         self.workflow_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.workflow_combo.setToolTip(tr(
             'Presets templates, category suggestions and structured data for '
@@ -863,9 +864,22 @@ class MainWindow(FlickrMixin,
         the user has tuned since.
         """
         key = self.current_workflow()
+        if key == workflows.OLDER_KEY:
+            # Not a workflow: the way to the hidden campaigns. Go back to
+            # the previous entry now, ask after the signal has finished.
+            cb = self.workflow_combo
+            blocked = cb.blockSignals(True)
+            cb.setCurrentIndex(max(0, cb.findData(
+                getattr(self, '_workflow_prev', None)
+                or workflows.default_key())))
+            cb.blockSignals(blocked)
+            QTimer.singleShot(0, self._choose_older_campaign)
+            return
+        self._workflow_prev = key
         self.settings.setValue('workflow', key)
 
         if apply_set:
+            workflows.mark_used(key)
             self._apply_workflow_sets(key)
 
         # 0.16.1: both come out of workflows.toml now, by field name, so a
@@ -1395,18 +1409,63 @@ class MainWindow(FlickrMixin,
         self._rebuild_workflow_combo(wanted)
         self._report_workflow_problems(spoken=True)
 
-    @staticmethod
-    def _fill_workflow_combo(cb):
+    def _workflow_keep_keys(self, *extra):
+        """Keys that must stay in the dropdown whatever their age: the
+        current and the saved selection, plus `extra`."""
+        keep = {k for k in extra if k}
+        s = getattr(self, 'settings', None)
+        if s is not None:
+            keep.add(str(s.value('workflow', '') or ''))
+        cb = getattr(self, 'workflow_combo', None)
+        if cb is not None and cb.currentData():
+            keep.add(cb.currentData())
+        return keep
+
+    def _fill_workflow_combo(self, cb, keep=()):
         """Standard workflows first, then a separator, then the campaigns
-        (newest first - the order workflow_config already put them in)."""
+        (picked before first, then newest first), then - if any campaign is
+        hidden for being old and unused - "Older campaigns..."."""
+        standard, campaigns, hidden = workflows.dropdown(
+            keep=self._workflow_keep_keys(*keep))
         cb.clear()
-        separated = False
-        for wf in workflows.all_workflows():
-            if wf.get('campaign') and not separated and cb.count():
-                cb.insertSeparator(cb.count())
-                separated = True
+        for wf in standard:
             # tr() on a label the user invented simply returns it unchanged.
             cb.addItem(tr(wf['label']), wf['key'])
+        if campaigns or hidden:
+            if cb.count():
+                cb.insertSeparator(cb.count())
+            for wf in campaigns:
+                cb.addItem(tr(wf['label']), wf['key'])
+            if hidden:
+                cb.addItem(tr('Older campaigns…'), workflows.OLDER_KEY)
+
+    def _choose_older_campaign(self):
+        """"Older campaigns...": list the hidden ones and bring one back.
+
+        Picking it records it as used, so it stays in the list from now on.
+        """
+        _std, _shown, hidden = workflows.dropdown(
+            keep=self._workflow_keep_keys())
+        if not hidden:
+            return
+        labels = {}
+        for wf in hidden:
+            text = tr(wf['label'])
+            if wf.get('date'):
+                text += f'  ({wf["date"][:7]})'
+            labels[text] = wf['key']
+        title = tr('Older campaigns')
+        chosen, ok = QInputDialog.getItem(
+            self, title,
+            tr('Pick a campaign. It stays in the list from now on.'),
+            list(labels), 0, False)
+        if not ok or chosen not in labels:
+            return
+        key = labels[chosen]
+        workflows.mark_used(key)
+        self.logger.info('Older campaign %s brought back.', key)
+        self._rebuild_workflow_combo(wanted=key)
+        self._apply_workflow_sets(key)
 
     def _rebuild_workflow_combo(self, wanted=None):
         """Fill the workflow dropdown from the current file."""
@@ -1414,7 +1473,7 @@ class MainWindow(FlickrMixin,
         if cb is None:
             return
         blocked = cb.blockSignals(True)
-        self._fill_workflow_combo(cb)
+        self._fill_workflow_combo(cb, keep=(wanted,))
         index = cb.findData(wanted if wanted is not None
                             else workflows.default_key())
         if index < 0:

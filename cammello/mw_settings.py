@@ -67,6 +67,9 @@ class MWSettingsMixin:
         if wf_cb is not None:
             saved_wf = workflows.by_key(
                 self.settings.value('workflow', workflows.DEFAULT_KEY))['key']
+            # 0.19.1: a campaign that is selected counts as used, so it
+            # does not drop out of the list when its year is over.
+            workflows.mark_used(saved_wf)
             idx = wf_cb.findData(saved_wf)
             if idx >= 0:
                 wf_cb.blockSignals(True)

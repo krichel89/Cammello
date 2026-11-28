@@ -4468,6 +4468,24 @@ TRANSLATIONS = {
         'fr': 'Les fichiers de campagne (.cammello) sont conservés dans le dossier workflows.d, à côté de ce fichier.',
         'it': 'I file delle campagne (.cammello) sono conservati nella cartella workflows.d accanto a questo file.',
     },
+    'Older campaigns…': {
+        'de': 'Ältere Kampagnen…',
+        'es': 'Campañas anteriores…',
+        'fr': 'Campagnes plus anciennes…',
+        'it': 'Campagne precedenti…',
+    },
+    'Older campaigns': {
+        'de': 'Ältere Kampagnen',
+        'es': 'Campañas anteriores',
+        'fr': 'Campagnes plus anciennes',
+        'it': 'Campagne precedenti',
+    },
+    'Pick a campaign. It stays in the list from now on.': {
+        'de': 'Wähle eine Kampagne. Sie bleibt ab jetzt in der Liste.',
+        'es': 'Elige una campaña. Se queda en la lista a partir de ahora.',
+        'fr': 'Choisissez une campagne. Elle reste désormais dans la liste.',
+        'it': 'Scegli una campagna. Resta nell’elenco da ora in poi.',
+    },
     'Open &workflow file…': {
         'de': 'Workflow-&Datei öffnen…',
         'es': 'Abrir archivo de &flujos…',
