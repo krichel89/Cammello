@@ -203,6 +203,33 @@ def _strs(value):
         if isinstance(value, list) else []
 
 
+def title_of(cfg, fallback):
+    """The campaign's title for the dropdown, from display.headerLabel.
+
+    On Commons that label is usually a template call such as
+    {{WikiPortraits Upload Campaign|Dakar Biennial 2026}}: the last
+    positional argument is the title. Plain text is taken as it is; links
+    and bold/italic marks are reduced to their text. Anything unusable (or
+    nothing) gives `fallback`, the page name."""
+    display = cfg.get('display') if isinstance(cfg, dict) else None
+    label = display.get('headerLabel') if isinstance(display, dict) else None
+    if not isinstance(label, str):
+        return fallback
+    text = label.strip()
+    m = re.fullmatch(r'\{\{([^{}]*)\}\}', text)
+    if m:
+        args = [a.strip() for a in m.group(1).split('|')[1:]]
+        args = [a for a in args if a and '=' not in a.split('{{')[0]]
+        text = args[-1] if args else ''
+    text = re.sub(r'\[\[(?:[^\]|]*\|)?([^\]]*)\]\]', r'\1', text)
+    text = re.sub(r"'{2,}", '', text)
+    text = re.sub(r'<[^>]*>', '', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    if not text or '{{' in text or '}}' in text or len(text) > 120:
+        return fallback
+    return text
+
+
 def build(name, cfg, qid=None, date=None, tracking=False, notes=None):
     """The workflow dict (what the file will say) for campaign `name`
     from its parsed JSON `cfg`. `notes` collects what was not carried over."""
@@ -249,7 +276,8 @@ def build(name, cfg, qid=None, date=None, tracking=False, notes=None):
         sets['created_during'] = qid
     if lic:
         sets['license'] = lic
-    return {'key': 'commons-' + slug(name), 'name': name, 'date': date,
+    return {'key': 'commons-' + slug(name), 'name': title_of(cfg, name),
+            'date': date,
             'set': sets, 'source': name}
 
 

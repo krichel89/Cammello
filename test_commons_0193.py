@@ -127,6 +127,13 @@ check('default licence not set', 'license' not in wf['set'])
 check('notes mention fields', any('fields' in n for n in r['notes']))
 check('date', wf['date'] == '2026-01-01')
 
+check('title from template', cs.title_of(DAKAR, 'x') == 'Dakar')
+check('title plain', cs.title_of({'display': {'headerLabel':
+      "'''Hi''' [[Foo|there]]"}}, 'x') == 'Hi there')
+check('title fallback', cs.title_of({}, 'x') == 'x'
+      and cs.title_of({'display': {'headerLabel': '{{T}}'}}, 'x') == 'x'
+      and cs.title_of({'display': {'headerLabel': 3}}, 'x') == 'x')
+check('title used as name', wf['name'] == 'Dakar')
 # no tracking category -> not added; cc-by first -> licence
 cfg = dict(DAKAR, licensing={'ownWork': {'licenses': ['cc-by-4.0']}})
 w2 = cs.build('X', cfg)

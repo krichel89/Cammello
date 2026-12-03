@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 Test version (odd minor).
 
+### Added
+- The dropdown name of a campaign now comes from the campaign's JSON
+  (`display.headerLabel`; for `{{Template|Title}}` the title argument),
+  falling back to the page name.
+
 ### Fixed
 - The campaign list page is read more forgivingly: every `[[Campaign:Name]]`
   link counts wherever it stands (table, running text, with or without a
