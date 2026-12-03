@@ -143,22 +143,39 @@ def wikidata_event(category, session=None):
 _LINK_RE = re.compile(r'\[\[\s*:?\s*([^\]|#]+?)\s*(?:\|[^\]]*)?\]\]')
 
 
+_CAMPAIGN_LINK_RE = re.compile(
+    r'\[\[\s*:?\s*Campaign\s*:\s*([^\]|#]+?)\s*(?:\|[^\]]*)?\]\]', re.I)
+
+
 def parse_list(text):
-    """Campaign names from the wikitext of the list page: every bullet or
-    numbered line names one, as a link ([[Campaign:Name]]) or as plain
-    text ("Name" or "Campaign:Name"). In order, without duplicates."""
+    """Campaign names from the wikitext of the list page.
+
+    Any link [[Campaign:Name]] counts, wherever it stands (bullet, table,
+    running text; HTML comments and <nowiki> are ignored). A bullet or
+    numbered line without such a link names a campaign in plain text
+    ("Name" or "Campaign:Name"). In page order, without duplicates."""
+    text = re.sub(r'<!--.*?-->', '', text or '', flags=re.S)
+    text = re.sub(r'<nowiki>.*?</nowiki>', '', text, flags=re.S | re.I)
     names = []
-    for line in (text or '').splitlines():
+
+    def add(name):
+        name = re.sub(r'^Campaign\s*:\s*', '', name.strip(),
+                      flags=re.I).strip().replace('_', ' ')
+        if name and name not in names:
+            names.append(name)
+
+    for line in text.splitlines():
+        found = list(_CAMPAIGN_LINK_RE.finditer(line))
+        for m in found:
+            add(m.group(1))
+        if found:
+            continue
         line = line.strip()
         if not line or line[0] not in '*#':
             continue
         body = line.lstrip('*# ').strip()
         m = _LINK_RE.search(body)
-        name = (m.group(1) if m else body).strip()
-        name = re.sub(r'^Campaign\s*:\s*', '', name, flags=re.I).strip()
-        name = name.replace('_', ' ')
-        if name and name not in names:
-            names.append(name)
+        add(m.group(1) if m else body)
     return names
 
 
@@ -169,7 +186,8 @@ def fetch_list(session=None):
         raise SyncError(f'The list page "{LIST_PAGE}" does not exist (yet).')
     names = parse_list(text)
     if not names:
-        raise SyncError(f'The list page "{LIST_PAGE}" names no campaign.')
+        raise SyncError(f'The list page "{LIST_PAGE}" names no campaign. '
+                        f'Write one per line: * [[Campaign:Name]]')
     return names
 
 

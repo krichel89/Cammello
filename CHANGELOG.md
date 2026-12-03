@@ -4,6 +4,16 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.19.5 - 2026-12-03
+
+Test version (odd minor).
+
+### Fixed
+- The campaign list page is read more forgivingly: every `[[Campaign:Name]]`
+  link counts wherever it stands (table, running text, with or without a
+  leading colon); HTML comments are ignored. Plain bullet lines are only the
+  fallback. The error for a page without campaigns now shows the syntax.
+
 ## 0.19.4 - 2026-12-03
 
 Working version fix-up (test series).

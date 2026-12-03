@@ -89,6 +89,10 @@ def row(q, start=None, point=None):
 # list page
 check('parse_list', cs.parse_list(LISTPAGE) == [
     'Dakar Biennale 2026', 'Frankfurter Buchmesse 2026', 'Plain Name'])
+check('parse_list table/running text/comment/colon', cs.parse_list(
+    '{| class="wikitable"\n|-\n| [[Campaign:A b|x]] || [[:Campaign:C_d]]\n'
+    '|}\n<!-- [[Campaign:Hidden]] -->\nText [[Campaign:A b]] more\n')
+    == ['A b', 'C d'])
 check('parse_list empty', cs.parse_list('nothing') == [])
 
 # wikidata
