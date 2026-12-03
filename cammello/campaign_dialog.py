@@ -1,7 +1,7 @@
 """Dialog "Campaigns from Commons" (0.19.3): tick the campaigns that should
 appear in the workflow dropdown. The network work is in campaign_sync (no Qt
 there); this only shows it and runs it off the GUI thread."""
-from PyQt5.QtCore import Qt, QThread, pyqtSignal
+from PyQt5.QtCore import QThread, pyqtSignal
 from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QLabel, QCheckBox,
                              QDialogButtonBox, QScrollArea, QWidget,
                              QMessageBox)
@@ -103,6 +103,13 @@ class CampaignDialog(QDialog):
         refresh = self.refresh.isChecked()
         todo = [n for n in ticked if n not in self._installed or refresh]
         drop = [n for n in self._installed if n not in ticked]
+        # What the user leaves unticked is not brought back at the next
+        # start; ticking lifts that again.
+        for name in self._boxes:
+            if name in ticked:
+                campaign_sync.lift_decline(name)
+            else:
+                campaign_sync.remember_declined(name)
         self.buttons.setEnabled(False)
         self.info.setText(tr('Fetching the campaigns…'))
 

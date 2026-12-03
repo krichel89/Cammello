@@ -8,6 +8,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 Working version fix-up (test series).
 
+### Added
+- Campaigns from Commons are read at start (in the background, silent
+  offline): new campaigns of the list page are added, campaigns Cammello
+  wrote earlier are refreshed - unless you edited the file. A campaign you
+  untick or remove does not come back by itself; ticking it again lifts
+  that. Remembered in `~/Cammello/commons_campaigns.json`. Not done in tests
+  or with `CAMMELLO_WORKFLOWS` set.
+
 ### Fixed
 - Sign-in loop "HTTP 401 ... Jwt is expired" right after a fresh
   authorization: when the keyring refused to overwrite or delete the old

@@ -364,6 +364,7 @@ def install(result):
         except OSError:
             pass
         return None, str(e)
+    remember_written(result['name'], result['text'])
     return fn, None
 
 
@@ -376,4 +377,155 @@ def remove(name):
         os.remove(os.path.join(workflow_config.extras_dir(), fn))
     except OSError:
         return False
+    remember_declined(name)
     return True
+
+
+# ── at start (0.19.4) ────────────────────────────────────────────────────
+#
+# The list page is the maintainer's choice of what to offer, so at start
+# Cammello adds what is new on it and refreshes what it wrote earlier and
+# the user did not touch. Two things are remembered in STATE_FILE (beside
+# workflows.toml): `declined` - campaigns the user unticked or removed, which
+# never come back by themselves - and `hashes` - what each written file
+# said, so a file that was edited since is left alone.
+
+STATE_FILE = 'commons_campaigns.json'
+ENV_NO_AUTO = 'CAMMELLO_NO_CAMPAIGNS'
+
+
+def _state_path():
+    return os.path.join(os.path.dirname(workflow_config.path()), STATE_FILE)
+
+
+def load_state():
+    try:
+        with open(_state_path(), encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    declined = data.get('declined')
+    hashes = data.get('hashes')
+    return {'declined': [d for d in declined if isinstance(d, str)]
+            if isinstance(declined, list) else [],
+            'hashes': {k: v for k, v in hashes.items()
+                       if isinstance(k, str) and isinstance(v, str)}
+            if isinstance(hashes, dict) else {}}
+
+
+def save_state(state):
+    path = _state_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.part'
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump(state, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _hash_of(text):
+    import hashlib
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def remember_written(name, text):
+    """Record what was written for `name`; ticking again lifts a decline."""
+    st = load_state()
+    st['hashes'][name] = _hash_of(text)
+    if name in st['declined']:
+        st['declined'].remove(name)
+    save_state(st)
+
+
+def remember_declined(name):
+    """The user unticked / removed `name`: do not bring it back by itself."""
+    st = load_state()
+    st['hashes'].pop(name, None)
+    if name not in st['declined']:
+        st['declined'].append(name)
+    save_state(st)
+
+
+def lift_decline(name):
+    st = load_state()
+    if name in st['declined']:
+        st['declined'].remove(name)
+        save_state(st)
+
+
+def _file_unchanged(name, fn, st):
+    want = st['hashes'].get(name)
+    if not want:
+        return False
+    try:
+        with open(os.path.join(workflow_config.extras_dir(), fn),
+                  encoding='utf-8') as fh:
+            return _hash_of(fh.read()) == want
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def auto_sync(session=None):
+    """Add the new campaigns of the list page, refresh untouched ones.
+    Never raises. -> {'added': [...], 'refreshed': [...], 'problems': [...]}
+    ('problems' holds one line per thing that did not work)."""
+    out = {'added': [], 'refreshed': [], 'problems': []}
+    try:
+        session = session or _session()
+        names = fetch_list(session)
+    except SyncError as e:
+        out['problems'].append(str(e))
+        return out
+    st = load_state()
+    have = installed()
+    for name in names:
+        if name in st['declined']:
+            continue
+        fn = have.get(name)
+        if fn is None:
+            todo = 'added'
+        elif _file_unchanged(name, fn, st):
+            todo = 'refreshed'
+        else:
+            continue            # edited by the user: theirs
+        res = fetch_one(name, session)
+        if not res['ok']:
+            out['problems'].append(f'{name}: {res["error"]}')
+            continue
+        # The date line of the header changes every day; compare what the
+        # file SETS, not its header, so an unchanged campaign is not
+        # reported as refreshed every start.
+        if todo == 'refreshed' and _body(res['text']) == _body_of_file(fn):
+            continue
+        written, err = install(res)
+        if written:
+            out[todo].append(name)
+        else:
+            out['problems'].append(f'{name}: {err}')
+    return out
+
+
+def _body(text):
+    return '\n'.join(line for line in text.splitlines()
+                     if not line.startswith('# Written by Cammello'))
+
+
+def _body_of_file(fn):
+    try:
+        with open(os.path.join(workflow_config.extras_dir(), fn),
+                  encoding='utf-8') as fh:
+            return _body(fh.read())
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def auto_sync_enabled():
+    """Only in the real user folder (same rule as the seeding): tests and
+    CAMMELLO_WORKFLOWS never touch the network."""
+    return (not os.environ.get(ENV_NO_AUTO)
+            and workflow_config.path() == os.path.join(
+                workflow_config.user_dir(), workflow_config.FILENAME))

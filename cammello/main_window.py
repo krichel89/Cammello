@@ -1332,6 +1332,36 @@ class MainWindow(FlickrMixin,
         else:
             super().dropEvent(event)
 
+    def start_campaign_autosync(self):
+        """At start: add new campaigns of the Commons list, refresh the
+        untouched ones - in the background, silent when nothing happens or
+        the network is away (0.19.4)."""
+        from . import campaign_sync
+        from .campaign_dialog import _Job
+        if not campaign_sync.auto_sync_enabled():
+            return
+        self._campaign_job = _Job(campaign_sync.auto_sync, self)
+        self._campaign_job.done.connect(self._campaign_autosync_done)
+        self._campaign_job.start()
+
+    def _campaign_autosync_done(self, result, error):
+        if error or not isinstance(result, dict):
+            self.logger.info('Campaign sync: %s', error or 'no result')
+            return
+        for line in result.get('problems', []):
+            self.logger.info('Campaign sync: %s', line)
+        added, refreshed = result.get('added', []), result.get('refreshed', [])
+        if added or refreshed:
+            self.logger.info('Campaign sync: added %s, refreshed %s.',
+                             added, refreshed)
+            wanted = self.current_workflow()
+            workflows.reload(tr)
+            self._rebuild_workflow_combo(wanted)
+            if added:
+                self.status_bar.showMessage(
+                    tr('New campaigns: {names}').format(
+                        names=', '.join(added)), 10000)
+
     def _campaigns_from_commons(self):
         """File > Campaigns from Commons: tick which campaigns to have."""
         from .campaign_dialog import CampaignDialog
@@ -2922,6 +2952,8 @@ def main():
     # after the music one shipped. Offered here rather than merged
     # silently: the file is his.
     QTimer.singleShot(700, window.offer_missing_workflows)
+    # 0.19.4: new campaigns of the Commons list, after the offers above.
+    QTimer.singleShot(2500, window.start_campaign_autosync)
     # 0.18.29: a .cammello file the app was started with (or that macOS
     # handed over while it was starting) - after the two offers above, so
     # the dialogs do not pile up. From now on the filter forwards directly.

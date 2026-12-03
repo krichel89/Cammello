@@ -23,8 +23,8 @@ from cammello import workflow_config as wc
 fails = []
 
 
-def check(label, ok):
-    print(('ok   ' if ok else 'FAIL ') + label)
+def check(label, ok, _info=''):
+    print(('ok   ' if ok else 'FAIL ') + label + ('' if ok else ' ' + str(_info)))
     if not ok:
         fails.append(label)
 
@@ -212,6 +212,52 @@ dlg2._apply()
 dlg2._job.wait(5000)
 app.processEvents()
 check('dialog removed', cs.installed() == {})
+
+# ── at start (0.19.4) ────────────────────────────────────────────────────
+pages3 = dict(pages)
+pages3['Campaign:Frankfurter Buchmesse 2026'] = json.dumps(
+    {'defaults': {'categories': ['Frankfurter Buchmesse 2026']},
+     'autoAdd': {'wikitext': '{{B}}'}})
+s3 = Session(pages3, wd)
+cs.save_state({'declined': [], 'hashes': {}})
+check('auto: enabled only for the real folder', not cs.auto_sync_enabled())
+out = cs.auto_sync(s3)
+check('auto: adds new ones, not "Plain Name" (no page) as success',
+      sorted(out['added']) == ['Dakar Biennale 2026',
+                               'Frankfurter Buchmesse 2026']
+      and any('Plain Name' in p for p in out['problems']), str(out))
+out = cs.auto_sync(s3)
+check('auto: second run changes nothing', not out['added']
+      and not out['refreshed'], str(out))
+# Commons changes the template -> refreshed (file untouched)
+pages3['Campaign:Frankfurter Buchmesse 2026'] = json.dumps(
+    {'defaults': {'categories': ['Frankfurter Buchmesse 2026']},
+     'autoAdd': {'wikitext': '{{B2}}'}})
+out = cs.auto_sync(s3)
+check('auto: untouched file refreshed', out['refreshed']
+      == ['Frankfurter Buchmesse 2026'], str(out))
+# the user edits a file -> left alone
+fn = cs.installed()['Dakar Biennale 2026']
+dest = os.path.join(wc.extras_dir(), fn)
+open(dest, 'a', encoding='utf-8').write('\n# my note\n')
+pages3['Campaign:Dakar Biennale 2026'] = json.dumps(dict(DAKAR, autoAdd={
+    'wikitext': 'changed'}))
+out = cs.auto_sync(s3)
+check('auto: edited file left alone', not out['refreshed']
+      and 'my note' in open(dest, encoding='utf-8').read(), str(out))
+# the user removes one -> it does not come back
+cs.remove('Frankfurter Buchmesse 2026')
+out = cs.auto_sync(s3)
+check('auto: removed one stays removed', not out['added']
+      and 'Frankfurter Buchmesse 2026' not in cs.installed(), str(out))
+# ticking again lifts it
+cs.lift_decline('Frankfurter Buchmesse 2026')
+out = cs.auto_sync(s3)
+check('auto: ticked again -> back', out['added']
+      == ['Frankfurter Buchmesse 2026'], str(out))
+out = cs.auto_sync(Session({}, {}, fail=True))
+check('auto: offline is a quiet problem line',
+      not out['added'] and out['problems'], str(out))
 
 print('FAILED: %s' % fails if fails else 'ALL OK')
 sys.exit(1 if fails else 0)

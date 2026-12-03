@@ -4492,6 +4492,12 @@ TRANSLATIONS = {
         'fr': '✓ {name} retirée',
         'it': '✓ {name} rimossa',
     },
+    'New campaigns: {names}': {
+        'de': 'Neue Kampagnen: {names}',
+        'es': 'Campañas nuevas: {names}',
+        'fr': 'Nouvelles campagnes : {names}',
+        'it': 'Nuove campagne: {names}',
+    },
     'Open &campaigns folder…': {
         'de': '&Kampagnen-Ordner öffnen…',
         'es': 'Abrir carpeta de &campañas…',
