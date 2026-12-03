@@ -257,6 +257,25 @@ finally:
      credentials.load, credentials.delete) = _orig
     credentials.clear_cache()
 
+# 0.19.4: a keyring that cannot be written or deleted (macOS entry of an
+# older build) still holds the DEAD pair; the new authorization must win.
+_stale = {'mw-oauth2:tokens': json.dumps({'access': 'OLD', 'refresh': 'OLD'})}
+credentials.backend_available = lambda: True
+credentials.store = lambda slot, sec: False
+credentials.load = lambda slot: _stale.get(slot)
+credentials.delete = lambda slot: False
+try:
+    store_oauth2_tokens('NEWA', 'NEWR')
+    check('refused keyring write: the new pair wins over the stale entry',
+          stored_oauth2_tokens() == ('NEWA', 'NEWR'))
+    clear_stored_oauth2()
+    check('clearing drops the settings copy too',
+          stored_oauth2_tokens() == ('OLD', 'OLD'))
+finally:
+    (credentials.backend_available, credentials.store,
+     credentials.load, credentials.delete) = _orig
+    credentials.clear_cache()
+
 print('---')
 print('FAILURES:', fails if fails else 'none')
 print(f'{len(fails)} failure(s)')

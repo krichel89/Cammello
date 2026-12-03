@@ -841,20 +841,31 @@ def store_oauth2_tokens(access, refresh):
     """OAuth 2.0: write the CURRENT pair as one keyring entry. -> bool.
 
     Called after every refresh too - the server rotates the refresh token,
-    so persisting the response pair is what keeps the sign-in alive."""
+    so persisting the response pair is what keeps the sign-in alive.
+
+    0.19.4: when the keyring refuses the write (macOS: an entry made by an
+    earlier build of the app cannot be changed or deleted by a newer one),
+    the pair goes to the settings - and stored_oauth2_tokens() prefers it
+    over the keyring. Before, the old, dead pair in the keyring kept being
+    read, so every new authorization was followed by "Jwt is expired"."""
     blob = json.dumps({'access': access, 'refresh': refresh})
-    if credentials.store(credentials.mw_oauth2_slot(), blob):
-        return True
     s = QSettings(APP_NAME, 'Login')
+    if credentials.store(credentials.mw_oauth2_slot(), blob):
+        s.remove('oauth2_tokens')       # no stale second copy
+        return True
     s.setValue('oauth2_tokens', blob)          # no-backend fallback
+    s.sync()
     return False
 
 
 def stored_oauth2_tokens():
-    """-> (access, refresh), ('', '') when not authorized."""
-    blob = credentials.load(credentials.mw_oauth2_slot())
+    """-> (access, refresh), ('', '') when not authorized.
+
+    The settings copy exists only while the keyring refused a write, so it
+    is always the newer one and wins over the keyring entry."""
+    blob = QSettings(APP_NAME, 'Login').value('oauth2_tokens', '')
     if not blob:
-        blob = QSettings(APP_NAME, 'Login').value('oauth2_tokens', '')
+        blob = credentials.load(credentials.mw_oauth2_slot())
     if blob:
         try:
             data = json.loads(blob)

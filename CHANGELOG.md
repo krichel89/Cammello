@@ -4,6 +4,17 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.19.4 - 2026-12-03
+
+Working version fix-up (test series).
+
+### Fixed
+- Sign-in loop "HTTP 401 ... Jwt is expired" right after a fresh
+  authorization: when the keyring refused to overwrite or delete the old
+  entry (seen on macOS), the dead old token pair was read again instead of
+  the new one. The new pair is now kept in the settings in that case and
+  wins over the keyring entry.
+
 ## 0.19.3 - 2026-11-28
 
 Test version (odd minor).
