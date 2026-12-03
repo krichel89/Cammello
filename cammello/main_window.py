@@ -1332,6 +1332,14 @@ class MainWindow(FlickrMixin,
         else:
             super().dropEvent(event)
 
+    def _campaigns_from_commons(self):
+        """File > Campaigns from Commons: tick which campaigns to have."""
+        from .campaign_dialog import CampaignDialog
+        dlg = CampaignDialog(self, self.logger)
+        dlg.exec_()
+        if dlg.changed:
+            self._reload_workflows()
+
     def _open_campaigns_folder(self):
         """Show workflows.d: edit a campaign there, or delete one."""
         folder = workflow_config.extras_dir()

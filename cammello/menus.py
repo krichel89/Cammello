@@ -236,6 +236,11 @@ class MenusMixin:
                            'on: templates, categories and event for one '
                            'occasion.'),
                   QAction.NoRole)
+        self._act(menu, tr('Campaigns from &Commons…'),
+                  '_campaigns_from_commons', None,
+                  tr('Choose which upload campaigns of Commons appear in '
+                     'the workflow list.'),
+                  QAction.NoRole)
         self._act(menu, tr('Open &campaigns folder…'),
                   '_open_campaigns_folder', None,
                   tr('Campaign workflows (one file each): edit one, or '
