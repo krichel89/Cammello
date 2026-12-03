@@ -114,6 +114,12 @@ fi
 QID="Q140509313"
 URL="https://github.com/krichel89/Cammello/releases/tag/v${VERSION}"
 OLD_RANK="normal"   # existing versions; the new one becomes "preferred"
+# Wikidata refuses writes while its replication lag is above `maxlag`
+# (default 5 s) - on a busy day that meant 30+ retries. A handful of single
+# edits may wait out a much higher lag; wikibase-cli documents 100 for that
+# (it is meant to be avoided for long batch queues, not for this).
+# Override with: WD_MAXLAG=20 bash release.sh wikidata
+MAXLAG="${WD_MAXLAG:-100}"
 # Wrapped so a Wikidata hiccup (or a missing wikibase-cli) never aborts the
 # already-published release - remove the "if"/"|| echo" wrapper for a strict
 # run. One-time setup: npm install -g wikibase-cli &&
@@ -128,7 +134,7 @@ if command -v wd >/dev/null 2>&1; then
           '.claims.P348[]? | select(.mainsnak.datavalue.value != $v) | .id' \
       | while read -r guid; do
           [ -n "$guid" ] && wd update-claim "$guid" --rank "$OLD_RANK" \
-            --summary "demote superseded software version"
+            --maxlag "$MAXLAG" --summary "demote superseded software version"
         done
     # 2) Add the new version as preferred (date + reference URL, see
     #    template) - but ONLY if it is not recorded yet. Without this guard a
@@ -143,7 +149,7 @@ if command -v wd >/dev/null 2>&1; then
       echo "NOTE: Wikidata already lists version ${VERSION} - not adding it again."
     else
       wd edit-entity ./wikidata_version.js "$QID" "$VERSION" "$URL" \
-        --summary "add software version ${VERSION}"
+        --maxlag "$MAXLAG" --summary "add software version ${VERSION}"
     fi
   } || echo "WARNING: Wikidata P348 update failed - run it manually (see release.sh)."
 else
