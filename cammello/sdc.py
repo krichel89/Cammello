@@ -189,6 +189,12 @@ def find_description_issues(text):
         if not line or line.startswith('#'):
             continue
         low = line.lower()
+        # 0) a correct tag ("depicts_override=...") is not an issue. The
+        #    key alternation has "depicts" BEFORE "depicts_override", so
+        #    without this the longer key's own "_" was reported as a wrong
+        #    separator (0.19.6).
+        if re.match(rf'^(?:{_LINT_KEYS_RE})\s*=', low):
+            continue
         # 1) known key followed by '_' or ':' instead of '='
         m = re.match(rf'^({_LINT_KEYS_RE})[_:]', low)
         if m:

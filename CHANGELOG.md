@@ -4,6 +4,21 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.19.6 - 2026-12-09
+
+Working version fix-up (test series).
+
+### Fixed
+- The description check no longer warns about a correct
+  `depicts_override=...` line ("looks like a depicts=value tag but uses _").
+  The shorter key `depicts` matched first and took the `_` for a wrong
+  separator.
+
+### Changed
+- The upload log shows how long a file took and the overall speed
+  ("(14.8 s, 0.7 MB/s overall)": sending plus Commons processing), so a slow
+  connection can be told apart from a slow program.
+
 ## 0.19.5 - 2026-12-03
 
 Test version (odd minor).

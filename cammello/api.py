@@ -512,6 +512,8 @@ class MediaWikiApi:
         self.log.info('Uploading "%s" (%.1f MB)…',
                       filename, size / 1e6 if size > 0 else 0.0)
         self.log.debug('Wikitext for "%s":\n%s', filename, wikitext)
+        self._upload_t0 = time.monotonic()
+        self._upload_size = max(size, 0)
         if size > CHUNKED_ABOVE:
             return self._upload_chunked(filename, filepath, size, wikitext,
                                         comment, ignore_warnings)
@@ -565,7 +567,16 @@ class MediaWikiApi:
         self.log.debug('upload result=%s for "%s"', res, filename)
 
         if res == 'Success':
-            self.log.info('✓ Uploaded: "%s"', filename)
+            took = time.monotonic() - getattr(self, '_upload_t0', time.monotonic())
+            mb = getattr(self, '_upload_size', 0) / 1e6
+            if took >= 1.0 and mb > 0:
+                # 0.19.6: how long the whole round trip took (sending the
+                # file AND Commons processing it), so "slow" can be told
+                # apart from "slow connection".
+                self.log.info('✓ Uploaded: "%s" (%.1f s, %.1f MB/s overall)',
+                              filename, took, mb / took)
+            else:
+                self.log.info('✓ Uploaded: "%s"', filename)
             return True
 
         warnings = upload.get('warnings', {})
