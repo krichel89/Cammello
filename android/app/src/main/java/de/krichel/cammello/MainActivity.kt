@@ -46,8 +46,6 @@ class MainActivity : Activity(), UploadService.Listener {
     private lateinit var content: FrameLayout
     private val tabButtons = mutableListOf<TextView>()
     private var tab = TAB_CULL
-    private var catcher: OAuth.Catcher? = null
-    private var verifier = ""
 
     // upload screen state
     private var progressBox: LinearLayout? = null
@@ -95,16 +93,18 @@ class MainActivity : Activity(), UploadService.Listener {
     override fun onResume() {
         super.onResume()
         UploadService.listener = this
+        SignInService.onResult = { signInFinished(it) }
         if (tab == TAB_CULL) refreshGrid()
+        else if (tab == TAB_SETTINGS) show(TAB_SETTINGS)
     }
 
     override fun onPause() {
         super.onPause()
         if (UploadService.listener === this) UploadService.listener = null
+        SignInService.onResult = null
     }
 
     override fun onDestroy() {
-        catcher?.stop()
         super.onDestroy()
     }
 
@@ -632,55 +632,21 @@ class MainActivity : Activity(), UploadService.Listener {
     }
 
     private fun signIn() {
-        catcher?.stop()
-        val state = OAuth.randomString(32)
-        val (v, challenge) = OAuth.makePkce()
-        verifier = v
-        val c = OAuth.Catcher(state) { code -> finishSignIn(code) }
-        try {
-            c.start()
-        } catch (e: Exception) {
-            Ui.toast(this, Txt.t("Port 8127 is busy: ") + e.message); return
-        }
-        catcher = c
-        AppState.prefs.put("oauth_state", state)
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OAuth.authorizeUrl(state, challenge))))
+        val url = SignInService.begin(this)
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
     private fun pasteCode() {
         val input = EditText(this).apply { hint = "http://127.0.0.1:8127/cammello/?code=…" }
         AlertDialog.Builder(this).setTitle(Txt.t("Paste code manually")).setView(input)
             .setPositiveButton("OK") { _, _ ->
-                val text = input.text.toString()
-                val state = OAuth.query(text)["state"]
-                if (state != null && state != AppState.prefs.get("oauth_state")) {
-                    Ui.toast(this, Txt.t("This answer does not belong to the running sign-in.")); return@setPositiveButton
-                }
-                val code = OAuth.codeFromInput(text)
-                if (code.isEmpty() || verifier.isEmpty()) Ui.toast(this, Txt.t("No code found - start the sign-in first."))
-                else { catcher?.stop(); finishSignIn(code) }
+                SignInService.paste(this, input.text.toString())?.let { Ui.toast(this, it) }
             }.setNegativeButton(Txt.t("Cancel"), null).show()
     }
 
-    private fun finishSignIn(code: String) {
-        val v = verifier
-        bg.execute {
-            val msg = try {
-                val t = OAuth.exchangeCode(code, v)
-                AppState.prefs.saveTokens(t)
-                val name = CommonsApi(AppState.prefs.tokenSource).whoami()
-                AppState.prefs.username = name
-                Txt.t("Signed in as ") + name
-            } catch (e: Exception) {
-                AppState.prefs.clearTokens()
-                "✗ " + (e.message ?: e.toString())
-            }
-            runOnUiThread {
-                catcher?.stop(); catcher = null
-                Ui.toast(this, msg)
-                if (tab == TAB_SETTINGS) show(TAB_SETTINGS)
-            }
-        }
+    private fun signInFinished(msg: String) {
+        Ui.toast(this, msg)
+        if (tab == TAB_SETTINGS) show(TAB_SETTINGS)
     }
 
     // ═════════════════════════════ Results ═════════════════════════════

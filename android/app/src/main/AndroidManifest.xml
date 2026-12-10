@@ -41,6 +41,10 @@
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <service
+            android:name=".SignInService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
             android:name=".UploadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
