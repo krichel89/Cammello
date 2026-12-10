@@ -1,0 +1,54 @@
+name: Build Android APK
+
+# Builds the Android test version on every push to main that touches android/
+# (or the shared campaign files), and on demand. The APK is attached to the
+# run as an artifact. Deliberately NO GitHub release: build.yml starts the
+# Mac/Windows/Linux build on every published release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'cammello/assets/campaigns/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Logic tests (JVM)
+        working-directory: android
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle --no-daemon assembleDebug
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/Cammello-Android-0.1.${{ github.run_number }}.apk"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cammello-Android-0.1.${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 30

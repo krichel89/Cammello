@@ -1,0 +1,1355 @@
+[
+ {
+  "kind": "merge",
+  "in": {
+   "base": "creator=Q123\ncopyright=Q73566113\nlicense=Q18199165\ndepicts=Q1; Q2\ncreated_during=Q141663636\ngallery_suffix=Berlinale 2026\n[[Category:Berlinale 2026]]\n{{de|1=Basis}}\n# comment line\n{{Personality rights}}",
+   "file": "caption_en=Anna Muster at the Berlinale 2026\ncaption_DE=Anna Muster bei der Berlinale\ndepicts=Q2;Q3\ncoordinates=52.509, 13.373\n{{en|1=Anna at the [[red carpet]]}}\n[[category:Anna Muster]]\n== {{int:filedesc}} ==\nalt_en=A woman smiling"
+  },
+  "out": {
+   "text": "caption_de=Anna Muster bei der Berlinale\ncaption_en=Anna Muster at the Berlinale 2026\ncreator=Q123\ncopyright=Q73566113\nlicense=Q18199165\ndepicts=Q1; Q2; Q3\ncreated_during=Q141663636\ngallery_suffix=Berlinale 2026\ncoordinates=52.509, 13.373\n[[Category:Berlinale 2026]]\n{{de|1=Basis}}\n{{Personality rights}}\n{{en|1=Anna at the [[red carpet]]}}\n[[category:Anna Muster]]\n== {{int:filedesc}} ==",
+   "warnings": []
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "[[User:Seewolf|Harald Krichel]]",
+    "source": "{{own}}",
+    "permission": "",
+    "license_text": "{{Cc-by-sa-4.0}}",
+    "other_templates": "{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}",
+    "photographer_category": "Photographs by Harald Krichel",
+    "other_fields": "",
+    "template": "Information"
+   },
+   "desc": "caption_de=Anna Muster bei der Berlinale\ncaption_en=Anna Muster at the Berlinale 2026\ncreator=Q123\ncopyright=Q73566113\nlicense=Q18199165\ndepicts=Q1; Q2; Q3\ncreated_during=Q141663636\ngallery_suffix=Berlinale 2026\ncoordinates=52.509, 13.373\n[[Category:Berlinale 2026]]\n{{de|1=Basis}}\n{{Personality rights}}\n{{en|1=Anna at the [[red carpet]]}}\n[[category:Anna Muster]]\n== {{int:filedesc}} =="
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description={{de|1=Basis}}\n\n{{en|1=Anna at the [[red carpet]]}}\n|date=2026-02-14 19:30:00\n|author=[[User:Seewolf|Harald Krichel]]\n|source={{own}}\n}}\n{{Location dec|52.509000|13.373000}}\n{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}\n{{Personality rights}}\n== {{int:license-header}} ==\n{{Cc-by-sa-4.0}}\n[[Category:Berlinale 2026]]\n[[Category:Anna Muster]]\n[[Category:Photographs by Harald Krichel]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "caption_de": "Anna Muster bei der Berlinale",
+    "caption_en": "Anna Muster at the Berlinale 2026",
+    "creator": "Q123",
+    "copyright": "Q73566113",
+    "license": "Q18199165",
+    "depicts": "Q1; Q2; Q3",
+    "created_during": "Q141663636",
+    "gallery_suffix": "Berlinale 2026",
+    "coordinates": "52.509, 13.373"
+   },
+   "payload": {
+    "labels": {
+     "de": {
+      "language": "de",
+      "value": "Anna Muster bei der Berlinale"
+     },
+     "en": {
+      "language": "en",
+      "value": "Anna Muster at the Berlinale 2026"
+     }
+    },
+    "claims": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P170",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 123,
+         "id": "Q123"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P6216",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 73566113,
+         "id": "Q73566113"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P275",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 18199165,
+         "id": "Q18199165"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 1,
+         "id": "Q1"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 2,
+         "id": "Q2"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 3,
+         "id": "Q3"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P10408",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 141663636,
+         "id": "Q141663636"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1259",
+       "datavalue": {
+        "type": "globecoordinate",
+        "value": {
+         "latitude": 52.509,
+         "longitude": 13.373,
+         "altitude": null,
+         "precision": 1e-06,
+         "globe": "http://www.wikidata.org/entity/Q2"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "== {{int:filedesc}} ==\nMe",
+    "source": "{{own}}",
+    "permission": "OTRS",
+    "license_text": "== {{int:license-header}} ==\n{{Cc-zero}}",
+    "other_templates": "",
+    "photographer_category": "[[Category:Me]]",
+    "other_fields": "{{Credit line|x}}",
+    "template": "Information"
+   },
+   "desc": "caption_de=Anna Muster bei der Berlinale\ncaption_en=Anna Muster at the Berlinale 2026\ncreator=Q123\ncopyright=Q73566113\nlicense=Q18199165\ndepicts=Q1; Q2; Q3\ncreated_during=Q141663636\ngallery_suffix=Berlinale 2026\ncoordinates=52.509, 13.373\n[[Category:Berlinale 2026]]\n{{de|1=Basis}}\n{{Personality rights}}\n{{en|1=Anna at the [[red carpet]]}}\n[[category:Anna Muster]]\n== {{int:filedesc}} =="
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description={{de|1=Basis}}\n\n{{en|1=Anna at the [[red carpet]]}}\n|date=2026-02-14 19:30:00\n|author=Me\n|source={{own}}\n|permission=OTRS\n|other fields={{Credit line|x}}\n}}\n{{Location dec|52.509000|13.373000}}\n{{Personality rights}}\n== {{int:license-header}} ==\n{{Cc-zero}}\n[[Category:Berlinale 2026]]\n[[Category:Anna Muster]]\n[[Category:Me]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "caption_de": "Anna Muster bei der Berlinale",
+    "caption_en": "Anna Muster at the Berlinale 2026",
+    "creator": "Q123",
+    "copyright": "Q73566113",
+    "license": "Q18199165",
+    "depicts": "Q1; Q2; Q3",
+    "created_during": "Q141663636",
+    "gallery_suffix": "Berlinale 2026",
+    "coordinates": "52.509, 13.373"
+   },
+   "payload": {
+    "labels": {
+     "de": {
+      "language": "de",
+      "value": "Anna Muster bei der Berlinale"
+     },
+     "en": {
+      "language": "en",
+      "value": "Anna Muster at the Berlinale 2026"
+     }
+    },
+    "claims": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P170",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 123,
+         "id": "Q123"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P6216",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 73566113,
+         "id": "Q73566113"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P275",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 18199165,
+         "id": "Q18199165"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 1,
+         "id": "Q1"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 2,
+         "id": "Q2"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 3,
+         "id": "Q3"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P10408",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 141663636,
+         "id": "Q141663636"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1259",
+       "datavalue": {
+        "type": "globecoordinate",
+        "value": {
+         "latitude": 52.509,
+         "longitude": 13.373,
+         "altitude": null,
+         "precision": 1e-06,
+         "globe": "http://www.wikidata.org/entity/Q2"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "merge",
+  "in": {
+   "base": "",
+   "file": "caption_en=Only file\n{{en|1=x}}"
+  },
+  "out": {
+   "text": "caption_en=Only file\n{{en|1=x}}",
+   "warnings": []
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "[[User:Seewolf|Harald Krichel]]",
+    "source": "{{own}}",
+    "permission": "",
+    "license_text": "{{Cc-by-sa-4.0}}",
+    "other_templates": "{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}",
+    "photographer_category": "Photographs by Harald Krichel",
+    "other_fields": "",
+    "template": "Information"
+   },
+   "desc": "caption_en=Only file\n{{en|1=x}}"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description={{en|1=x}}\n|date=2026-02-14 19:30:00\n|author=[[User:Seewolf|Harald Krichel]]\n|source={{own}}\n}}\n{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}\n== {{int:license-header}} ==\n{{Cc-by-sa-4.0}}\n[[Category:Photographs by Harald Krichel]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "caption_en": "Only file"
+   },
+   "payload": {
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Only file"
+     }
+    }
+   }
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "== {{int:filedesc}} ==\nMe",
+    "source": "{{own}}",
+    "permission": "OTRS",
+    "license_text": "== {{int:license-header}} ==\n{{Cc-zero}}",
+    "other_templates": "",
+    "photographer_category": "[[Category:Me]]",
+    "other_fields": "{{Credit line|x}}",
+    "template": "Information"
+   },
+   "desc": "caption_en=Only file\n{{en|1=x}}"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description={{en|1=x}}\n|date=2026-02-14 19:30:00\n|author=Me\n|source={{own}}\n|permission=OTRS\n|other fields={{Credit line|x}}\n}}\n== {{int:license-header}} ==\n{{Cc-zero}}\n[[Category:Me]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "caption_en": "Only file"
+   },
+   "payload": {
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "Only file"
+     }
+    }
+   }
+  }
+ },
+ {
+  "kind": "merge",
+  "in": {
+   "base": "gallery_suffix=G\ndepicts_override=no_item\n{{WikiPortraits X}}",
+   "file": "gallery_suffix=ignored\ncaption_fr=Bonjour"
+  },
+  "out": {
+   "text": "caption_fr=Bonjour\ngallery_suffix=G\ndepicts_override=no_item\n{{WikiPortraits X}}",
+   "warnings": [
+    "\"gallery_suffix\" belongs in the base description; the per-file value \"ignored\" is ignored."
+   ]
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "[[User:Seewolf|Harald Krichel]]",
+    "source": "{{own}}",
+    "permission": "",
+    "license_text": "{{Cc-by-sa-4.0}}",
+    "other_templates": "{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}",
+    "photographer_category": "Photographs by Harald Krichel",
+    "other_fields": "",
+    "template": "Information"
+   },
+   "desc": "caption_fr=Bonjour\ngallery_suffix=G\ndepicts_override=no_item\n{{WikiPortraits X}}"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description=\n|date=2026-02-14 19:30:00\n|author=[[User:Seewolf|Harald Krichel]]\n|source={{own}}\n}}\n{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}\n{{WikiPortraits X}}\n== {{int:license-header}} ==\n{{Cc-by-sa-4.0}}\n[[Category:Photographs by Harald Krichel]]\n[[Category:Uploaded with Cammello]]\n[[Category:WikiPortraits photos needing Wikidata item]]",
+   "sd": {
+    "caption_fr": "Bonjour",
+    "gallery_suffix": "G",
+    "depicts_override": "no_item"
+   },
+   "payload": {
+    "labels": {
+     "fr": {
+      "language": "fr",
+      "value": "Bonjour"
+     }
+    }
+   }
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "== {{int:filedesc}} ==\nMe",
+    "source": "{{own}}",
+    "permission": "OTRS",
+    "license_text": "== {{int:license-header}} ==\n{{Cc-zero}}",
+    "other_templates": "",
+    "photographer_category": "[[Category:Me]]",
+    "other_fields": "{{Credit line|x}}",
+    "template": "Information"
+   },
+   "desc": "caption_fr=Bonjour\ngallery_suffix=G\ndepicts_override=no_item\n{{WikiPortraits X}}"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description=\n|date=2026-02-14 19:30:00\n|author=Me\n|source={{own}}\n|permission=OTRS\n|other fields={{Credit line|x}}\n}}\n{{WikiPortraits X}}\n== {{int:license-header}} ==\n{{Cc-zero}}\n[[Category:Me]]\n[[Category:Uploaded with Cammello]]\n[[Category:WikiPortraits photos needing Wikidata item]]",
+   "sd": {
+    "caption_fr": "Bonjour",
+    "gallery_suffix": "G",
+    "depicts_override": "no_item"
+   },
+   "payload": {
+    "labels": {
+     "fr": {
+      "language": "fr",
+      "value": "Bonjour"
+     }
+    }
+   }
+  }
+ },
+ {
+  "kind": "merge",
+  "in": {
+   "base": "object_coordinates=48.1371540, 11.5761240\ncoordinates=bad",
+   "file": "{{en|1=a {{tl|nested}} b}}\n{{Do not crop}}\n\n\n\ntext"
+  },
+  "out": {
+   "text": "coordinates=bad\nobject_coordinates=48.1371540, 11.5761240\n{{en|1=a {{tl|nested}} b}}\n{{Do not crop}}\n\n\n\ntext",
+   "warnings": []
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "[[User:Seewolf|Harald Krichel]]",
+    "source": "{{own}}",
+    "permission": "",
+    "license_text": "{{Cc-by-sa-4.0}}",
+    "other_templates": "{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}",
+    "photographer_category": "Photographs by Harald Krichel",
+    "other_fields": "",
+    "template": "Information"
+   },
+   "desc": "coordinates=bad\nobject_coordinates=48.1371540, 11.5761240\n{{en|1=a {{tl|nested}} b}}\n{{Do not crop}}\n\n\n\ntext"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description={{en|1=a {{tl|nested}} b}}\n\ntext\n|date=2026-02-14 19:30:00\n|author=[[User:Seewolf|Harald Krichel]]\n|source={{own}}\n}}\n{{Object location dec|48.137154|11.576124}}\n{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}\n== {{int:license-header}} ==\n{{Cc-by-sa-4.0}}\n[[Category:Photographs by Harald Krichel]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "coordinates": "bad",
+    "object_coordinates": "48.1371540, 11.5761240"
+   },
+   "payload": {
+    "claims": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P9149",
+       "datavalue": {
+        "type": "globecoordinate",
+        "value": {
+         "latitude": 48.137154,
+         "longitude": 11.576124,
+         "altitude": null,
+         "precision": 1e-06,
+         "globe": "http://www.wikidata.org/entity/Q2"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "== {{int:filedesc}} ==\nMe",
+    "source": "{{own}}",
+    "permission": "OTRS",
+    "license_text": "== {{int:license-header}} ==\n{{Cc-zero}}",
+    "other_templates": "",
+    "photographer_category": "[[Category:Me]]",
+    "other_fields": "{{Credit line|x}}",
+    "template": "Information"
+   },
+   "desc": "coordinates=bad\nobject_coordinates=48.1371540, 11.5761240\n{{en|1=a {{tl|nested}} b}}\n{{Do not crop}}\n\n\n\ntext"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description={{en|1=a {{tl|nested}} b}}\n\ntext\n|date=2026-02-14 19:30:00\n|author=Me\n|source={{own}}\n|permission=OTRS\n|other fields={{Credit line|x}}\n}}\n{{Object location dec|48.137154|11.576124}}\n{{Do not crop}}\n== {{int:license-header}} ==\n{{Cc-zero}}\n[[Category:Me]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "coordinates": "bad",
+    "object_coordinates": "48.1371540, 11.5761240"
+   },
+   "payload": {
+    "claims": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P9149",
+       "datavalue": {
+        "type": "globecoordinate",
+        "value": {
+         "latitude": 48.137154,
+         "longitude": 11.576124,
+         "altitude": null,
+         "precision": 1e-06,
+         "globe": "http://www.wikidata.org/entity/Q2"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "merge",
+  "in": {
+   "base": "depicts_override=not_applicable",
+   "file": "caption_ms-arab=x\ncaption_zh-hant=y\ndepicts=q5, Q5"
+  },
+  "out": {
+   "text": "caption_ms-Arab=x\ncaption_zh-Hant=y\ndepicts=q5; Q5\ndepicts_override=not_applicable",
+   "warnings": []
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "[[User:Seewolf|Harald Krichel]]",
+    "source": "{{own}}",
+    "permission": "",
+    "license_text": "{{Cc-by-sa-4.0}}",
+    "other_templates": "{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}",
+    "photographer_category": "Photographs by Harald Krichel",
+    "other_fields": "",
+    "template": "Information"
+   },
+   "desc": "caption_ms-Arab=x\ncaption_zh-Hant=y\ndepicts=q5; Q5\ndepicts_override=not_applicable"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description=\n|date=2026-02-14 19:30:00\n|author=[[User:Seewolf|Harald Krichel]]\n|source={{own}}\n}}\n{{WikiPortraits Berlinale 2026}}\n{{Do not crop}}\n== {{int:license-header}} ==\n{{Cc-by-sa-4.0}}\n[[Category:Photographs by Harald Krichel]]\n[[Category:Uploaded with Cammello]]\n[[Category:WikiPortraits photos without identifiable person]]",
+   "sd": {
+    "caption_ms-Arab": "x",
+    "caption_zh-Hant": "y",
+    "depicts": "q5; Q5",
+    "depicts_override": "not_applicable"
+   },
+   "payload": {
+    "labels": {
+     "ms-Arab": {
+      "language": "ms-Arab",
+      "value": "x"
+     },
+     "zh-Hant": {
+      "language": "zh-Hant",
+      "value": "y"
+     }
+    },
+    "claims": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 5,
+         "id": "Q5"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "page",
+  "in": {
+   "row": {
+    "date": "2026-02-14 19:30:00",
+    "author": "== {{int:filedesc}} ==\nMe",
+    "source": "{{own}}",
+    "permission": "OTRS",
+    "license_text": "== {{int:license-header}} ==\n{{Cc-zero}}",
+    "other_templates": "",
+    "photographer_category": "[[Category:Me]]",
+    "other_fields": "{{Credit line|x}}",
+    "template": "Information"
+   },
+   "desc": "caption_ms-Arab=x\ncaption_zh-Hant=y\ndepicts=q5; Q5\ndepicts_override=not_applicable"
+  },
+  "out": {
+   "wikitext": "== {{int:filedesc}} ==\n{{Information\n|description=\n|date=2026-02-14 19:30:00\n|author=Me\n|source={{own}}\n|permission=OTRS\n|other fields={{Credit line|x}}\n}}\n== {{int:license-header}} ==\n{{Cc-zero}}\n[[Category:Me]]\n[[Category:Uploaded with Cammello]]",
+   "sd": {
+    "caption_ms-Arab": "x",
+    "caption_zh-Hant": "y",
+    "depicts": "q5; Q5",
+    "depicts_override": "not_applicable"
+   },
+   "payload": {
+    "labels": {
+     "ms-Arab": {
+      "language": "ms-Arab",
+      "value": "x"
+     },
+     "zh-Hant": {
+      "language": "zh-Hant",
+      "value": "y"
+     }
+    },
+    "claims": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P180",
+       "datavalue": {
+        "type": "wikibase-entityid",
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 5,
+         "id": "Q5"
+        }
+       }
+      },
+      "type": "statement",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "anna  muster.jpg",
+   "source": "x.JPG"
+  },
+  "out": {
+   "ok": "Anna muster.jpg"
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "File:Anna Muster",
+   "source": "IMG_1.jpeg"
+  },
+  "out": {
+   "ok": "Anna Muster.jpeg"
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "a_b c .png",
+   "source": "z.png"
+  },
+  "out": {
+   "ok": "A b c.png"
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "Datei:schloss.tif",
+   "source": "q.TIF"
+  },
+  "out": {
+   "ok": "Schloss.tif"
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "",
+   "source": "IMG_0001.jpg"
+  },
+  "out": {
+   "ok": "IMG 0001.jpg"
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "Bad:name.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "x%20y.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "a&amp;b.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "a[b].jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "sig~~~.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "../x.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "Name.webp",
+   "source": "n.webp"
+  },
+  "out": {
+   "ok": "Name.webp"
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "error": true
+  }
+ },
+ {
+  "kind": "filename",
+  "in": {
+   "target": "Mit‎LRM.jpg",
+   "source": "x.jpg"
+  },
+  "out": {
+   "ok": "MitLRM.jpg"
+  }
+ },
+ {
+  "kind": "gallery",
+  "in": {
+   "existing": null,
+   "entries": [
+    [
+     "B.jpg",
+     "Bea Beispiel at the Berlinale"
+    ],
+    [
+     "C.jpg",
+     ""
+    ],
+    [
+     "D.jpg",
+     "Name|with<pipe> bei Event"
+    ]
+   ]
+  },
+  "out": {
+   "entries": "File:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n",
+   "text": "<gallery mode=\"packed-hover\" heights=\"240\">\nFile:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n</gallery>"
+  }
+ },
+ {
+  "kind": "gallery",
+  "in": {
+   "existing": "",
+   "entries": [
+    [
+     "B.jpg",
+     "Bea Beispiel at the Berlinale"
+    ],
+    [
+     "C.jpg",
+     ""
+    ],
+    [
+     "D.jpg",
+     "Name|with<pipe> bei Event"
+    ]
+   ]
+  },
+  "out": {
+   "entries": "File:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n",
+   "text": "<gallery mode=\"packed-hover\" heights=\"240\">\nFile:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n</gallery>"
+  }
+ },
+ {
+  "kind": "gallery",
+  "in": {
+   "existing": "Intro",
+   "entries": [
+    [
+     "B.jpg",
+     "Bea Beispiel at the Berlinale"
+    ],
+    [
+     "C.jpg",
+     ""
+    ],
+    [
+     "D.jpg",
+     "Name|with<pipe> bei Event"
+    ]
+   ]
+  },
+  "out": {
+   "entries": "File:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n",
+   "text": "Intro\n\n<gallery mode=\"packed-hover\" heights=\"240\">\nFile:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n</gallery>"
+  }
+ },
+ {
+  "kind": "gallery",
+  "in": {
+   "existing": "Intro\n<gallery mode=\"packed-hover\" heights=\"240\">\nFile:A.jpg\n</gallery>\n[[Category:X]]",
+   "entries": [
+    [
+     "B.jpg",
+     "Bea Beispiel at the Berlinale"
+    ],
+    [
+     "C.jpg",
+     ""
+    ],
+    [
+     "D.jpg",
+     "Name|with<pipe> bei Event"
+    ]
+   ]
+  },
+  "out": {
+   "entries": "File:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n",
+   "text": "Intro\n<gallery mode=\"packed-hover\" heights=\"240\">\nFile:A.jpg\nFile:B.jpg|Bea Beispiel\nFile:C.jpg\nFile:D.jpg|Name-with&lt;pipe>\n</gallery>\n[[Category:X]]"
+  }
+ },
+ {
+  "kind": "statements",
+  "in": {
+   "s": {
+    "P1435": "Q1; Q2;Q1",
+    "P856": "https://x.org/a;b",
+    "P170": "Q9",
+    "bad": "Q1",
+    "P31": " "
+   },
+   "taken": [
+    "P170"
+   ]
+  },
+  "out": {
+   "claims": [
+    [
+     "P1435",
+     "Q1"
+    ],
+    [
+     "P1435",
+     "Q2"
+    ],
+    [
+     "P856",
+     [
+      "string",
+      "https://x.org/a;b"
+     ]
+    ]
+   ]
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 0.004
+  },
+  "out": {
+   "s": "+0.004"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 250.0
+  },
+  "out": {
+   "s": "+250"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 0.000125
+  },
+  "out": {
+   "s": "+0.000125"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 2.8
+  },
+  "out": {
+   "s": "+2.8"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 100
+  },
+  "out": {
+   "s": "+100"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 35.0
+  },
+  "out": {
+   "s": "+35"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 1e-07
+  },
+  "out": {
+   "s": "+1e-07"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 12345678901.0
+  },
+  "out": {
+   "s": "+1.23456789e+10"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 0.0001
+  },
+  "out": {
+   "s": "+0.0001"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 1e-05
+  },
+  "out": {
+   "s": "+1e-05"
+  }
+ },
+ {
+  "kind": "quantity",
+  "in": {
+   "amount": 0.3333333333333333
+  },
+  "out": {
+   "s": "+0.3333333333"
+  }
+ },
+ {
+  "kind": "music",
+  "in": {
+   "values": {
+    "komponist": "[[:en:Felix Mendelssohn|Felix Mendelssohn Bartoldy]]",
+    "todesjahr_komponist": "1847",
+    "kompositionsjahr": "1845",
+    "werk": "Six organ sonatas (Mendelssohn)",
+    "lizenz_komposition": "{{PD-old-auto-expired}}",
+    "aufnehmender": "[[:de:Wolfram Syré|Wolfram Syré]]",
+    "aufnahmetechnik": "using a [[:en:Hauptwerk|Hauptwerk]] digital organ",
+    "quellvorlage": "{{Organ Repertory Wolfram Syré}}",
+    "lizenz_aufnahme": "{{Wolfram Syré-permission}}",
+    "instrument": "organ",
+    "epoche": "German and Austrian Romantic",
+    "land": "Germany",
+    "andere_versionen": "",
+    "quelle": "[https://example.org source]",
+    "genehmigung": ""
+   },
+   "desc": "{{en|1=Organ sonata}}",
+   "cats": [
+    "[[Category:A]]"
+   ],
+   "extra": "{{X}}"
+  },
+  "out": {
+   "wikitext": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Organ sonata}}\n|date=1845\n|source=[https://example.org source]{{Organ Repertory Wolfram Syré}}\n|author=composition: [[:en:Felix Mendelssohn|Felix Mendelssohn Bartoldy]]\nrecording (using a [[:en:Hauptwerk|Hauptwerk]] digital organ): [[:de:Wolfram Syré|Wolfram Syré]]\n|permission=\n|other versions=\n}}\n\n{{X}}\n\n=={{int:license-header}}==\n*composition:\n{{PD-old-auto-expired|deathyear=1847}}\n*performance:\n{{Wolfram Syré-permission}}\n\n[[Category:A]]",
+   "candidates": [
+    "Audio files of organ music recorded by Wolfram Syré",
+    "Audio files of music of Germany",
+    "Audio files of music by Felix Mendelssohn",
+    "Audio files of German and Austrian Romantic music recorded by Wolfram Syré",
+    "Audio files of music by Felix Mendelssohn recorded by Wolfram Syré",
+    "Six organ sonatas (Mendelssohn)",
+    "Audio files of sonatas"
+   ]
+  }
+ },
+ {
+  "kind": "deathyear",
+  "in": {
+   "t": "{{A}} and {{B}}",
+   "y": "1900"
+  },
+  "out": {
+   "s": "{{A}} and {{B}}"
+  }
+ },
+ {
+  "kind": "deathyear",
+  "in": {
+   "t": "{{PD-old|deathyear=1}}",
+   "y": "2"
+  },
+  "out": {
+   "s": "{{PD-old|deathyear=1}}"
+  }
+ },
+ {
+  "kind": "deathyear",
+  "in": {
+   "t": "{{PD}}",
+   "y": ""
+  },
+  "out": {
+   "s": "{{PD}}"
+  }
+ },
+ {
+  "kind": "deathyear",
+  "in": {
+   "t": "{{PD}}",
+   "y": "1847"
+  },
+  "out": {
+   "s": "{{PD|deathyear=1847}}"
+  }
+ },
+ {
+  "kind": "workflows",
+  "in": {
+   "name": "template",
+   "text": "# Cammello - Workflows\n#\n# This file is yours to edit. Cammello reads it at startup;\n# File > Reload workflows picks up changes without a restart.\n#\n# A new workflow is a new [[workflow]] block - nothing else.\n# Lines starting with # are comments.\n#\n# Per workflow:\n#   key          internal, never shown, do not change it later\n#   name         what the dropdown shows\n#   hide_fields  fields to HIDE - anything not listed stays visible\n#   show_fields  fields to SHOW that are off by default (marked below)\n#\n# Three optional sections per workflow:\n#   [workflow.prefill]  fills the field if it is still empty\n#   [workflow.set]      REPLACES the field when you pick the workflow, even if filled\n#   [workflow.example]  grey hint only, never uploaded\n#\n# And one more for structured data (SDC):\n#   [workflow.statements]  fixed claims for EVERY file of the workflow, e.g. P1435 = Q123 in quotes (several items: Q1; Q2); other text becomes one string value. A field in the dialog wins over a statement for the same property.\n#\n# Files written before version 0.18.30 use German names (schluessel, felder_aus, vorbelegung, ...); they are still read.\n#\n# Available field names:\n#   templates              Other templates\n#   base_description       Base description\n#   base_captions          Captions (all files)  (hide only)\n#   author                 Author\n#   photographer_category  Photographer's category\n#   creator                Creator (Q-number)\n#   source                 Source\n#   permission             Permission\n#   license                Licence\n#   depicts                Depicts (P180)\n#   if_no_depicts          If no depicts  (hide only)\n#   categories             Categories\n#   created_during         Created during (P10408)\n#   camera_position        Camera position (wikitext + SDC)  (hide only)\n#   object_position        Object position (wikitext + SDC)  (hide only)\n#   gallery_page           Gallery page\n#   extra_wikitext         Extra wikitext / comments\n#   composition_year       Year of composition  (off by default)\n#   source_template        Source template  (off by default)\n#   composer               Composer  (off by default)\n#   recorded_by            Recorded by  (off by default)\n#   recording_technique    Recording technique  (off by default)\n#   composer_died          Composer died  (off by default)\n#   composition_license    Licence of the composition  (off by default)\n#   recording_license      Licence of the recording  (off by default)\n#   other_versions         Other versions  (off by default)\n#   instrument             Instrument  (off by default)\n#   period                 Period  (off by default)\n#   work                   Work (category name)  (off by default)\n#   country                Country  (off by default)\n#\n# Campaign files (.cammello) are kept in the folder workflows.d next to this file.\n#\n# Anything Cammello cannot make sense of is listed in the log;\n# a broken file never stops the program - the built-in\n# workflows take over until it parses again.\n\n[[workflow]]\nkey         = \"portraits\"\nname        = \"Events/Portraits\"\nhide_fields = [\"camera_position\", \"object_position\", \"base_captions\"]\nshow_fields = []\n\n  # [workflow.prefill]\n  # templates = \"{{Wikiportraits}}\"\n\n  # [workflow.set]\n  # templates = \"{{WikiPortraits Event 2026}}\"\n  # categories = \"Event 2026; Another category\"\n  # created_during = \"Q12345678\"\n\n  # [workflow.statements]\n  # P1435 = \"Q12345678\"\n\n  # [workflow.example]\n  # author = \"[[User:Seewolf|Harald Krichel]]\"\n\n[[workflow]]\nkey         = \"buildings\"\nname        = \"Buildings and Landscapes\"\nhide_fields = [\"created_during\"]\nshow_fields = []\n\n  # [workflow.prefill]\n  # templates = \"{{Wikiportraits}}\"\n\n  # [workflow.set]\n  # templates = \"{{WikiPortraits Event 2026}}\"\n  # categories = \"Event 2026; Another category\"\n  # created_during = \"Q12345678\"\n\n  # [workflow.statements]\n  # P1435 = \"Q12345678\"\n\n  # [workflow.example]\n  # author = \"[[User:Seewolf|Harald Krichel]]\"\n\n[[workflow]]\nkey         = \"music\"\nname        = \"Music and audio\"\nhide_fields = [\"created_during\", \"camera_position\", \"object_position\", \"depicts\", \"gallery_page\"]\nshow_fields = [\"composition_year\", \"source_template\", \"composer\", \"recorded_by\", \"recording_technique\", \"composer_died\", \"composition_license\", \"recording_license\", \"other_versions\", \"instrument\", \"period\", \"work\", \"country\"]\n\n  # [workflow.prefill]\n  # templates = \"{{Wikiportraits}}\"\n\n  # [workflow.set]\n  # templates = \"{{WikiPortraits Event 2026}}\"\n  # categories = \"Event 2026; Another category\"\n  # created_during = \"Q12345678\"\n\n  # [workflow.statements]\n  # P1435 = \"Q12345678\"\n\n  # [workflow.example]\n  # author = \"[[User:Seewolf|Harald Krichel]]\"\n"
+  },
+  "out": {
+   "entries": [
+    {
+     "key": "portraits",
+     "label": "Events/Portraits",
+     "date": null,
+     "hide": [
+      "kamerastandort",
+      "objektstandort",
+      "captions_basis"
+     ],
+     "show": [],
+     "preset": {},
+     "set": {},
+     "example": {},
+     "statements": {}
+    },
+    {
+     "key": "buildings",
+     "label": "Buildings and Landscapes",
+     "date": null,
+     "hide": [
+      "entstanden_waehrend"
+     ],
+     "show": [],
+     "preset": {},
+     "set": {},
+     "example": {},
+     "statements": {}
+    },
+    {
+     "key": "music",
+     "label": "Music and audio",
+     "date": null,
+     "hide": [
+      "entstanden_waehrend",
+      "kamerastandort",
+      "objektstandort",
+      "zeigt",
+      "galerieseite"
+     ],
+     "show": [
+      "kompositionsjahr",
+      "quellvorlage",
+      "komponist",
+      "aufnehmender",
+      "aufnahmetechnik",
+      "todesjahr_komponist",
+      "lizenz_komposition",
+      "lizenz_aufnahme",
+      "andere_versionen",
+      "instrument",
+      "epoche",
+      "werk",
+      "land"
+     ],
+     "preset": {},
+     "set": {},
+     "example": {},
+     "statements": {}
+    }
+   ],
+   "warnings": 0
+  }
+ },
+ {
+  "kind": "workflows",
+  "in": {
+   "name": "german",
+   "text": "[[workflow]]\nschluessel = \"alt\"\nname = \"Altes Format\"\nfelder_aus = [\"kamerastandort\", \"nonsense\"]\nvorbelegung.quelle = \"{{own}}\"\nsetzen.kategorien = \"A; B\"\nbeispiel.autor = 'Me'\nstatements.p1435 = [\"Q1\", \"Q2\"]\ndate = 2026-11-24\n"
+  },
+  "out": {
+   "entries": [
+    {
+     "key": "alt",
+     "label": "Altes Format",
+     "date": "2026-11-24",
+     "hide": [
+      "kamerastandort"
+     ],
+     "show": [],
+     "preset": {
+      "quelle": "{{own}}"
+     },
+     "set": {
+      "kategorien": "A; B"
+     },
+     "example": {
+      "autor": "Me"
+     },
+     "statements": {
+      "P1435": "Q1; Q2"
+     }
+    }
+   ],
+   "warnings": 1
+  }
+ },
+ {
+  "kind": "workflows",
+  "in": {
+   "name": "Dakar_Biennale_2026.cammello",
+   "text": "# Cammello workflow: Dak'Art 2026 (Dakar Biennale, 16th edition)\n#\n# A campaign file: it ships with Cammello (0.19.0) and is copied ONCE into\n# ~/Cammello/workflows.d/. After that the copy is yours - edit it, or delete\n# it (it does not come back). Menu File > \"Open campaigns folder\".\n# `date` decides the order in the dropdown: newest campaign first. Wikidata\n# only knows \"2026\" for this edition; the month is a guess - adjust it.\n#\n# Checked against Wikidata: Q142322762 is \"Dakar Biennial 2026\" (16th\n# edition of the Dakar Biennale, Q30460) and its Commons category (P373) is\n# \"Dakar Biennale 2026\".\n# Template {{WikiPortraits Dakar Biennale 2026}} as given by Harald\n# (Commons could not be reached from the build sandbox to confirm it).\n\n[[workflow]]\nkey         = \"dakar-biennale-2026\"\nname        = \"Dak'Art 2026 (Dakar Biennale)\"\ndate        = \"2026-11\"\nhide_fields = [\"camera_position\", \"object_position\", \"base_captions\"]\nshow_fields = []\n\n  [workflow.set]\n  templates      = \"{{WikiPortraits Dakar Biennale 2026}}\\n{{Do not crop}}\"\n  categories     = \"Dakar Biennale 2026\"\n  created_during = \"Q142322762\"\n"
+  },
+  "out": {
+   "entries": [
+    {
+     "key": "dakar-biennale-2026",
+     "label": "Dak'Art 2026 (Dakar Biennale)",
+     "date": "2026-11-01",
+     "hide": [
+      "kamerastandort",
+      "objektstandort",
+      "captions_basis"
+     ],
+     "show": [],
+     "preset": {},
+     "set": {
+      "vorlagen": "{{WikiPortraits Dakar Biennale 2026}}\n{{Do not crop}}",
+      "kategorien": "Dakar Biennale 2026",
+      "entstanden_waehrend": "Q142322762"
+     },
+     "example": {},
+     "statements": {}
+    }
+   ],
+   "warnings": 0
+  }
+ },
+ {
+  "kind": "workflows",
+  "in": {
+   "name": "Frankfurter_Buchmesse_2026.cammello",
+   "text": "# Cammello workflow: Frankfurter Buchmesse 2026\n#\n# A campaign file: it ships with Cammello (0.19.0) and is copied ONCE into\n# ~/Cammello/workflows.d/. After that the copy is yours - edit it, or delete\n# it (it does not come back). Menu File > \"Open campaigns folder\".\n# `date` decides the order in the dropdown: newest campaign first.\n#\n# Checked against Wikidata: Q141663636 is \"Frankfurter Buchmesse 2026\" and\n# its Commons category (P373) is \"Frankfurter Buchmesse 2026\".\n# NOT checked: the template names under `templates` (set after the pattern\n# of the Dragon Con pages) - verify them before passing the file on.\n\n[[workflow]]\nkey         = \"frankfurter-buchmesse-2026\"\nname        = \"Frankfurter Buchmesse 2026\"\ndate        = \"2026-10\"\nhide_fields = [\"camera_position\", \"object_position\", \"base_captions\"]\nshow_fields = []\n\n  [workflow.set]\n  templates      = \"{{WikiPortraits Frankfurter Buchmesse 2026}}\\n{{Do not crop}}\"\n  categories     = \"Frankfurter Buchmesse 2026\"\n  created_during = \"Q141663636\"\n"
+  },
+  "out": {
+   "entries": [
+    {
+     "key": "frankfurter-buchmesse-2026",
+     "label": "Frankfurter Buchmesse 2026",
+     "date": "2026-10-01",
+     "hide": [
+      "kamerastandort",
+      "objektstandort",
+      "captions_basis"
+     ],
+     "show": [],
+     "preset": {},
+     "set": {
+      "vorlagen": "{{WikiPortraits Frankfurter Buchmesse 2026}}\n{{Do not crop}}",
+      "kategorien": "Frankfurter Buchmesse 2026",
+      "entstanden_waehrend": "Q141663636"
+     },
+     "example": {},
+     "statements": {}
+    }
+   ],
+   "warnings": 0
+  }
+ }
+]
