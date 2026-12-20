@@ -496,6 +496,60 @@ def propose_names(rows, lang='en', connector=NAME_CONNECTOR_DEFAULT,
     return out
 
 
+def person_from_caption(caption):
+    """The bare person name of a caption (0.19.6, Harald).
+
+    "Ángela Cervantes, Spanish actress at the Málaga Film Festival 2026"
+    -> "Ángela Cervantes": the event half is cut off as split_caption does,
+    then everything from the first comma on (the profession) is dropped.
+    """
+    person, _event = split_caption(caption)
+    return person.split(',', 1)[0].strip()
+
+
+EVENT_PERSON_SEPARATOR = ' - '
+
+
+def propose_event_person_names(rows, event, lang='en', start=1):
+    """Base names "Event - Person - number" for a whole selection (0.19.6).
+
+    `event` is the text typed once for the whole series, `rows` the same
+    material propose_names takes (only `captions` is read). The person is
+    person_from_caption() of the row's caption in `lang`, any other
+    language when that one is empty.
+
+    The number counts PER PERSON, from `start`, in selection order, padded
+    to the width of that person's highest number: Anna - 1 … Anna - 12
+    become Anna - 01 … Anna - 12, so Commons sorts them. A row without a
+    caption has no person and is counted with the other person-less rows
+    ("Event - 1"). Without an event the name starts with the person.
+    """
+    event = normalize_title_spacing(event or '')
+    people = []
+    for row in rows or []:
+        captions = (row or {}).get('captions') or {}
+        caption = (captions.get(lang) or '').strip()
+        if not caption:
+            for code in caption_languages([captions]):
+                caption = (captions.get(code) or '').strip()
+                if caption:
+                    break
+        people.append(normalize_title_spacing(person_from_caption(caption)))
+    totals = {}
+    for person in people:
+        totals[person] = totals.get(person, 0) + 1
+    counters = {}
+    out = []
+    for person in people:
+        n = counters.get(person, 0)
+        counters[person] = n + 1
+        width = len(str(start + totals[person] - 1))
+        number = str(start + n).zfill(width)
+        parts = [p for p in (event, person, number) if p]
+        out.append(EVENT_PERSON_SEPARATOR.join(parts))
+    return out
+
+
 def normalize_title_spacing(name):
     """Apply MediaWiki's own whitespace rules to `name`.
 

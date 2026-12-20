@@ -1,5 +1,9 @@
 # Cammello 0.19.6 – Notizen
 
+## Neu
+
+- **Umbenennen: Schema „Veranstaltung + Person“** (englisch „Event + person“). Die Veranstaltung tippst du einmal für die ganze Serie in ein eigenes Feld; Cammello merkt sie sich zwischen den Sitzungen. Die Person ist die Bildunterschrift bis zum ersten Komma, also ohne Beruf. Die Nummer zählt je Person ab der Startnummer und wird nur bei Bedarf aufgefüllt (ab 10 Bildern einer Person: 01 … 12). Beispiel: `Málaga Film Festival 2026 - Ángela Cervantes - 1.jpg`. Zeilen ohne Bildunterschrift heißen `Veranstaltung - 1`.
+
 ## Behoben
 
 - **Falsche Warnung bei `depicts_override=…`:** Die Beschreibungsprüfung meldete eine korrekte Zeile `depicts_override=not_applicable` als „depicts=value mit falschem Trennzeichen“. Der kürzere Schlüssel `depicts` passte zuerst und hielt das `_` für ein falsches Trennzeichen. Korrekte Tags werden jetzt zuerst erkannt und übersprungen. Falsche Trennzeichen (`depicts_Q1`) werden weiter gemeldet.

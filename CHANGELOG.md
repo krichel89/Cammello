@@ -4,9 +4,16 @@ All notable changes to Cammello are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/).
 
-## 0.19.6 - 2026-12-09
+## 0.19.6 - 2026-12-20
 
 Working version fix-up (test series).
+
+### Added
+- Rename scheme "Event + person": the event is typed once for the whole
+  series in its own field (remembered between sessions), the person is the
+  caption up to the first comma (profession dropped), and the number counts
+  per person from the start number, e.g.
+  `Málaga Film Festival 2026 - Ángela Cervantes - 1.jpg`.
 
 ### Fixed
 - The description check no longer warns about a correct

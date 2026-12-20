@@ -491,6 +491,11 @@ class BulkRenameDialog(QDialog):
         # created_during field, joined by whatever the caption options say.
         ('caption_person_event', 'Person and event - original file number',
          lambda c: c['from_caption'] or c['name'] or c['seq'], False, True),
+        # 0.19.6 (Harald): the event typed once for the whole series, the
+        # person from the caption without the profession, a number per
+        # person - "Málaga Film Festival 2026 - Ángela Cervantes - 1".
+        ('caption_event_person', 'Event + person',
+         lambda c: c['event_person'], False, True),
         ('caption_person', 'Person - original file number',
          lambda c: c['from_caption_only'] or c['name'] or c['seq'],
          False, True),
@@ -561,6 +566,15 @@ class BulkRenameDialog(QDialog):
             tr('e.g.') + ' Berlinale 2026 Press Conference')
         form.addRow(tr('Custom text:'), self.text_edit)
 
+        # 0.19.6: the event of the "Event + person" scheme. Its own field
+        # and its own memory, so the custom text of the other schemes is
+        # not overwritten by it (and the other way round).
+        self.event_edit = QLineEdit(self.settings.value('event', '') or '')
+        self.event_edit.setPlaceholderText(
+            tr('e.g.') + ' M\u00e1laga Film Festival 2026')
+        self.event_row_label = QLabel(tr('Event:'))
+        form.addRow(self.event_row_label, self.event_edit)
+
         self.start_spin = QSpinBox()
         self.start_spin.setRange(0, 999999)
         self.start_spin.setValue(int(self.settings.value('start', 1)))
@@ -604,6 +618,7 @@ class BulkRenameDialog(QDialog):
         self.scheme_combo.currentIndexChanged.connect(self._update_enabled)
         for w in (self.text_edit, self.template_edit):
             w.textChanged.connect(self._update_preview)
+        self.event_edit.textChanged.connect(self._invalidate_names)
         self.start_spin.valueChanged.connect(self._update_preview)
         self.caption_options.changed.connect(self._invalidate_names)
         self._update_enabled()
@@ -631,6 +646,9 @@ class BulkRenameDialog(QDialog):
         self.start_spin.setEnabled(needs_start)
         self.template_edit.setVisible(is_template)
         self.template_row_label.setVisible(is_template)
+        is_event_person = key == 'caption_event_person'
+        self.event_edit.setVisible(is_event_person)
+        self.event_row_label.setVisible(is_event_person)
         from_caption = key.startswith('caption_')
         self.caption_options.setVisible(from_caption)
         self.caption_row_label.setVisible(from_caption)
@@ -686,6 +704,7 @@ class BulkRenameDialog(QDialog):
             # one row at a time.
             'from_caption': self._caption_names(True)[i],
             'from_caption_only': self._caption_names(False)[i],
+            'event_person': self._event_person_names()[i],
         }
 
     def _invalidate_names(self):
@@ -715,6 +734,22 @@ class BulkRenameDialog(QDialog):
                 connector=self.caption_options.connector(),
                 person_first=self.caption_options.person_first(),
                 with_event=with_event, digits=self._digits,
+                start=self.start_spin.value())
+        return hit
+
+    def _event_person_names(self):
+        """The "Event + person" names for the whole selection, cached
+        alongside the caption names (same invalidation)."""
+        cache = getattr(self, '_caption_cache', None)
+        if cache is None:
+            cache = self._caption_cache = {}
+        key = ('event_person', self.event_edit.text().strip(),
+               self.caption_options.language(), self.start_spin.value())
+        hit = cache.get(key)
+        if hit is None:
+            hit = cache[key] = sdc.propose_event_person_names(
+                self._caption_rows, self.event_edit.text(),
+                lang=self.caption_options.language(),
                 start=self.start_spin.value())
         return hit
 
@@ -763,7 +798,13 @@ class BulkRenameDialog(QDialog):
         if key == 'template' and not self.template_edit.text().strip():
             self.template_edit.setFocus()
             return
+        if (key == 'caption_event_person'
+                and not self.event_edit.text().strip()):
+            self.event_edit.setFocus()
+            return
         self.settings.setValue('scheme', key)
+        if key == 'caption_event_person':
+            self.settings.setValue('event', self.event_edit.text().strip())
         self.settings.setValue('text', self.text_edit.text().strip())
         self.settings.setValue('template', self.template_edit.text().strip())
         self.settings.setValue('start', self.start_spin.value())

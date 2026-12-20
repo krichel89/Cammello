@@ -5224,6 +5224,18 @@ TRANSLATIONS = {
         'fr': 'Actuellement',
         'it': 'Adesso',
     },
+    'Event + person': {
+        'de': 'Veranstaltung + Person',
+        'es': 'Evento + persona',
+        'fr': 'Événement + personne',
+        'it': 'Evento + persona',
+    },
+    'Event:': {
+        'de': 'Veranstaltung:',
+        'es': 'Evento:',
+        'fr': 'Événement :',
+        'it': 'Evento:',
+    },
     'Person - original file number': {
         'de': 'Person – Originalnummer',
         'es': 'Persona: número original',
