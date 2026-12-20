@@ -967,6 +967,32 @@ class MWFilesMixin:
             tr('{n} field(s) and {k} category suggestion(s) filled in {f} '
                'file(s).').format(n=fields, k=cat_count, f=files), 5000)
 
+    def _event_labels(self, qids):
+        """{qid: {lang: label}} for event items, from Wikidata (0.19.6).
+
+        One wbgetentities call for every QID not asked for before in this
+        session. A failed or cancelled lookup yields no labels, and the
+        naming then leaves the event out - it never falls back on the QID.
+        """
+        cache = getattr(self, '_event_label_cache', None)
+        if cache is None:
+            cache = self._event_label_cache = {}
+        missing = [q for q in qids if q not in cache]
+        if missing:
+            result, exc, cancelled = fetch_in_background(
+                self, tr('Asking Wikidata\u2026'), fetch_caption_entities,
+                missing)
+            if exc is not None or cancelled:
+                self.logger.warning(
+                    'Event names: Wikidata lookup %s - events without a '
+                    'name are left out of the file names.',
+                    'cancelled' if cancelled else f'failed ({exc})')
+                return {q: cache.get(q, {}) for q in qids}
+            for qid in missing:
+                cache[qid] = ((result or {}).get(qid) or {}).get('labels') \
+                    or {}
+        return {q: cache.get(q, {}) for q in qids}
+
     def _caption_rows(self, rows):
         """The per-row material sdc.propose_names needs, in `rows` order."""
         out = []
@@ -982,6 +1008,17 @@ class MWFilesMixin:
                 'old': (self.table.item(row, self.COL_TITLE).text()
                         if self.table.item(row, self.COL_TITLE) else ''),
             })
+        # 0.19.6: the event's label for the "Person and event" names - the
+        # raw created_during QID used to land in the file name.
+        qids = []
+        for m in out:
+            ev = m['event']
+            if re.fullmatch(r'Q[1-9][0-9]*', ev) and ev not in qids:
+                qids.append(ev)
+        if qids:
+            labels = self._event_labels(qids)
+            for m in out:
+                m['event_labels'] = labels.get(m['event'], {})
         return out
 
     def _names_from_descriptions(self):

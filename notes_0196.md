@@ -6,6 +6,8 @@
 
 ## Behoben
 
+- **„Person and event“ schreibt keine QID mehr in den Dateinamen:** Bisher landete der rohe `created_during`-Wert (z. B. `Q138297215`) im Namen. Jetzt holt Cammello die Bezeichnung bei Wikidata, in der Sprache der Bildunterschrift, sonst die sprachunabhängige Bezeichnung (`mul`). Gibt es keine, fällt die Veranstaltung weg. Gilt auch für den Knopf „Namen aus Beschreibungen“. Die Abfrage läuft einmal pro Sitzung und QID beim Öffnen des Dialogs.
+
 - **Falsche Warnung bei `depicts_override=…`:** Die Beschreibungsprüfung meldete eine korrekte Zeile `depicts_override=not_applicable` als „depicts=value mit falschem Trennzeichen“. Der kürzere Schlüssel `depicts` passte zuerst und hielt das `_` für ein falsches Trennzeichen. Korrekte Tags werden jetzt zuerst erkannt und übersprungen. Falsche Trennzeichen (`depicts_Q1`) werden weiter gemeldet.
 
 ## Geändert

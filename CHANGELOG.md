@@ -16,6 +16,12 @@ Working version fix-up (test series).
   `Málaga Film Festival 2026 - Ángela Cervantes - 1.jpg`.
 
 ### Fixed
+- The "Person and event" rename scheme (and the naming button) no longer
+  puts the raw `created_during` QID into file names. The event's label is
+  fetched from Wikidata in the caption's language (else its `mul` label);
+  without a label the event is left out.
+
+### Fixed
 - The description check no longer warns about a correct
   `depicts_override=...` line ("looks like a depicts=value tag but uses _").
   The shorter key `depicts` matched first and took the `_` for a wrong

@@ -85,6 +85,72 @@ eq('surplus spaces in the typed event are tidied',
    sdc.propose_event_person_names(rows(ANGELA), '  ' + EVENT + '  '),
    [EVENT + ' - \u00c1ngela Cervantes - 1'])
 
+# ── 2b. "Person and event": never a QID in the name ──────────────────────
+eq('free-text event kept', sdc.event_label('Berlinale 2026', {}, 'en'),
+   'Berlinale 2026')
+eq('QID -> label in the caption language',
+   sdc.event_label('Q138297215', {'en': 'Malaga FF 2026',
+                                  'es': EVENT}, 'es'), EVENT)
+eq('QID -> mul label when the language has none',
+   sdc.event_label('Q138297215', {'mul': EVENT}, 'en'), EVENT)
+eq('QID without label is left out',
+   sdc.event_label('Q138297215', {'de': 'x'}, 'en'), '')
+eq('old scheme with label',
+   sdc.propose_names([{'captions': {'en': ANGELA}, 'event': 'Q138297215',
+                       'event_labels': {'en': EVENT}, 'source': 'P1000123'}],
+                     connector=' - ', digits=0),
+   ['\u00c1ngela Cervantes, Spanish actress - ' + EVENT + ' 1000123'])
+got = sdc.propose_names([{'captions': {'en': ANGELA}, 'event': 'Q138297215',
+                          'source': 'P1000123'}], connector=' - ')
+check('old scheme without label: no QID', 'Q138297215' not in got[0], got)
+eq('old scheme without label: person and number',
+   got, ['\u00c1ngela Cervantes, Spanish actress 1000123'])
+eq('label follows the caption language actually used',
+   sdc.propose_names([{'captions': {'es': 'Anna'}, 'event': 'Q5',
+                       'event_labels': {'es': 'Festival', 'en': 'Fest'}}],
+                     lang='en', connector=' - '),
+   ['Anna - Festival 1'])
+
+# mw_files._event_labels: one lookup, cached; a failure gives no labels.
+from cammello import mw_files                              # noqa: E402
+calls = []
+
+
+class _Log:
+    def warning(self, *a):
+        calls.append('warn')
+
+
+class _Host:
+    logger = _Log()
+
+
+_orig_fib = mw_files.fetch_in_background
+try:
+    def _fake_ok(parent, label, fn, qids):
+        calls.append(tuple(qids))
+        return {q: {'labels': {'en': 'L' + q}} for q in qids}, None, False
+    mw_files.fetch_in_background = _fake_ok
+    host = _Host()
+    meth = None
+    for name in dir(mw_files):
+        obj = getattr(mw_files, name)
+        if isinstance(obj, type) and '_event_labels' in vars(obj):
+            meth = vars(obj)['_event_labels']
+    check('_event_labels found', meth is not None)
+    eq('labels fetched', meth(host, ['Q1', 'Q2']),
+       {'Q1': {'en': 'LQ1'}, 'Q2': {'en': 'LQ2'}})
+    meth(host, ['Q1'])
+    eq('second ask served from the cache', calls, [('Q1', 'Q2')])
+
+    def _fake_fail(parent, label, fn, qids):
+        return None, OSError('offline'), False
+    mw_files.fetch_in_background = _fake_fail
+    eq('failed lookup: no labels', meth(host, ['Q3']), {'Q3': {}})
+    check('failure is logged', 'warn' in calls, calls)
+finally:
+    mw_files.fetch_in_background = _orig_fib
+
 # ── 3. the dialog ────────────────────────────────────────────────────────
 s = QSettings(APP_NAME, 'BulkRename')
 saved = {k: s.value(k) for k in ('scheme', 'event', 'text', 'template',

@@ -439,6 +439,28 @@ def caption_languages(rows):
     return ordered
 
 
+_QID_RE = re.compile(r'Q[1-9][0-9]*')
+
+
+def event_label(event, labels, lang):
+    """The event text for a file name (0.19.6). Never a QID.
+
+    A free-text event is taken as it is. A QID becomes its label in the
+    caption language `lang`, else its language-independent label ('mul',
+    Wikidata's label for names that read the same everywhere); with
+    neither, the event is left out ('').
+    """
+    event = (event or '').strip()
+    if not _QID_RE.fullmatch(event):
+        return event
+    labels = labels or {}
+    for code in (lang, 'mul'):
+        value = (labels.get(code) or '').strip()
+        if value:
+            return value
+    return ''
+
+
 def propose_names(rows, lang='en', connector=NAME_CONNECTOR_DEFAULT,
                   person_first=True, with_event=True, digits=0, start=1):
     """The proposed base names for a whole selection (0.18.21).
@@ -449,8 +471,14 @@ def propose_names(rows, lang='en', connector=NAME_CONNECTOR_DEFAULT,
         event     the created_during value, '' when there is none
         source    the source file stem, for the camera's own number
 
+        event_labels  optional {lang: label} of the event item (0.19.6)
+
     Returns a list as long as `rows`; an entry is '' when that row has no
     caption in any language and is therefore to be left alone.
+
+    0.19.6 (Harald): a QID never goes into a name. An event that is a QID
+    is replaced by its label (event_label); without a label the
+    event is left out.
 
     Identical names collide on Commons, so every member of a colliding set
     gets the running number - not just the second one, or the numbering
@@ -462,12 +490,14 @@ def propose_names(rows, lang='en', connector=NAME_CONNECTOR_DEFAULT,
     for i, row in enumerate(rows):
         captions = row.get('captions') or {}
         caption = (captions.get(lang) or '').strip()
+        used = lang
         if not caption:
             # The chosen language is empty for this row: any caption beats
             # no name at all, English first.
             for code in caption_languages([captions]):
                 caption = (captions.get(code) or '').strip()
                 if caption:
+                    used = code
                     break
         if not caption:
             out.append('')
@@ -479,7 +509,8 @@ def propose_names(rows, lang='en', connector=NAME_CONNECTOR_DEFAULT,
         # field therefore gets a name without an event, where 0.18.19 would
         # have guessed one.
         person, _event_in_caption = split_caption(caption)
-        event = (row.get('event') or '').strip() if with_event else ''
+        event = (event_label(row.get('event'), row.get('event_labels'), used)
+                 if with_event else '')
         out.append(name_from_parts(person, event, row.get('source') or '',
                                    str(start + i).zfill(width),
                                    connector=connector,
