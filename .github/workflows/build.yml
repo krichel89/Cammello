@@ -112,18 +112,45 @@ jobs:
         run: |
           # Das macOS-Wheel von pyexiv2 bringt zwar libexiv2.dylib mit,
           # aber die linkt gegen ABSOLUTE Homebrew-Pfade (brotli, gettext/
-          # libintl, inih; per otool am Wheel verifiziert). Fehlen die beim
-          # Bauen, kann PyInstaller sie nicht buendeln - die fertige App
-          # scheitert dann beim Nutzer mit "Failed to load dynlib/dll ...
-          # libexiv2.dylib" und der Culling-/IPTC-/FTP-Teil verschwindet
-          # (so geschehen bei v0.11.1). brew install exiv2 zieht alle drei
-          # als Abhaengigkeiten mit.
-          # HOMEBREW_NO_REQUIRE_TAP_TRUST: der GitHub-Runner hat vorinstallierte
-          # Taps (z. B. aws/tap), die als "nicht vertraut" gelten; ohne diese
-          # Variable bricht brew mit einer Trust-Warnung ab. Auf einem
-          # Wegwerf-CI-Runner ist das Abschalten unbedenklich.
-          export HOMEBREW_NO_REQUIRE_TAP_TRUST=1
-          brew install exiv2
+          # libintl, inih; per otool am Wheel verifiziert, arm64 und x86_64
+          # identisch). Fehlen die beim Bauen, kann PyInstaller sie nicht
+          # buendeln - die fertige App scheitert dann beim Nutzer mit
+          # "Failed to load dynlib/dll ... libexiv2.dylib" und der Culling-/
+          # IPTC-/FTP-Teil verschwindet (so geschehen bei v0.11.1).
+          #
+          # 0.19.6-Tooling: frueher `brew install exiv2`. Homebrew baut fuer
+          # macOS Intel seit September 2026 keine Bottles mehr; auf
+          # macos-15-intel kompilierte exiv2 damit 14 Formeln aus dem
+          # Quelltext (cmake allein 25 min, python@3.15 10 min, ~1 h) und
+          # brach am Ende ab, weil `brew link python@3.15` mit dem
+          # vorinstallierten Python.framework 3.15 kollidierte (idle3.15
+          # u. a.) - obwohl exiv2 selbst fertig war. Darum jetzt:
+          #  - nur die drei Bibliotheken, die libexiv2 wirklich braucht
+          #    (exiv2 selbst bringt das Wheel mit);
+          #  - HOMEBREW_NO_INSTALL_UPGRADE: schon vorhandenes brotli/gettext
+          #    nicht neu bauen, eine aeltere 1.x/8.x reicht der dylib;
+          #  - ein Exit-Code != 0 von brew bricht nicht mehr ab. Massgeblich
+          #    ist die otool-Pruefung im naechsten Schritt: sie scheitert,
+          #    wenn eine der verlinkten Bibliotheken wirklich fehlt.
+          set -uo pipefail
+          export HOMEBREW_NO_INSTALL_UPGRADE=1
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          # Tap-Trust (Homebrew 6): der Runner hat vorinstallierte
+          # Fremd-Taps (z. B. aws/tap), ohne Vertrauen bricht brew ab.
+          # HOMEBREW_NO_REQUIRE_TAP_TRUST ist abgekuendigt; Ersatz ist
+          # `brew trust <tap>` je Tap. Nur falls das scheitert, greift die
+          # alte Variable als Rueckfall. Auf einem Wegwerf-Runner
+          # unbedenklich.
+          for t in $(brew tap); do
+            case "$t" in
+              homebrew/*) ;;
+              *) brew trust --tap "$t" || export HOMEBREW_NO_REQUIRE_TAP_TRUST=1 ;;
+            esac
+          done
+          if ! brew install brotli gettext inih; then
+            echo "::warning::brew install meldete einen Fehler (oft nur ein Link-Konflikt einer Build-Abhaengigkeit). Die otool-Pruefung entscheidet."
+          fi
+          brew list --versions brotli gettext inih || true
 
       - name: Install Dependencies
         run: |
@@ -146,6 +173,38 @@ jobs:
             pip install -r requirements_intel.txt 'rawpy==0.25.1'
           else
             pip install -r requirements.txt
+          fi
+
+      - name: Check libexiv2 dependencies
+        run: |
+          # Jede absolut verlinkte Bibliothek der libexiv2.dylib aus dem
+          # pyexiv2-Wheel muss auf dem Runner existieren, sonst buendelt
+          # PyInstaller sie nicht und die App verliert beim Nutzer den
+          # exiv2-Teil (v0.11.1). Systempfade (/usr/lib, /System) sind
+          # immer da; @rpath/@loader_path loest das Wheel selbst auf.
+          set -euo pipefail
+          PKG=$(python -c "import importlib.util, os; print(os.path.dirname(importlib.util.find_spec('pyexiv2').origin))")
+          LIB=$(find "$PKG" -name 'libexiv2*.dylib' | head -1)
+          if [ -z "$LIB" ]; then
+            echo "::error::libexiv2.dylib nicht im pyexiv2-Paket gefunden ($PKG)."
+            exit 1
+          fi
+          echo "Pruefe $LIB"
+          MISSING=0
+          for dep in $(otool -L "$LIB" | tail -n +2 | awk '{print $1}'); do
+            case "$dep" in
+              /usr/lib/*|/System/*|@*) continue ;;
+            esac
+            if [ -e "$dep" ]; then
+              echo "  ok      $dep"
+            else
+              echo "  FEHLT   $dep"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            echo "::error::libexiv2 verlinkt Bibliotheken, die auf dem Runner fehlen - die App wuerde ohne exiv2 ausgeliefert."
+            exit 1
           fi
 
       - name: Build .icns from icon.png
