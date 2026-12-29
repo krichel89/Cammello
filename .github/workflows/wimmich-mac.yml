@@ -1,0 +1,156 @@
+name: Wimmich fuer den Mac signieren
+
+# Baut Wimmich (krichel89/Wimmich) fuer Apple-Prozessoren, signiert es mit
+# den hier hinterlegten Geheimnissen und laesst es bei Apple beglaubigen.
+# Nur von Hand. Beruehrt Cammellos eigenen Bau (build.yml) nicht und legt
+# keinen Release an; das Ergebnis haengt als Artefakt am Lauf.
+#
+# Zwei Jobs mit Absicht: im ersten laufen pip und PyInstaller, also fremder
+# Code, und der sieht keine Geheimnisse. Erst der zweite signiert.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Zweig, Tag oder Commit von Wimmich"
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+env:
+  # Wie in Wimmichs build.yml. SourceForge haelt nur die letzten Fassungen vor.
+  EXIFTOOL_VERSION: "13.71"
+
+jobs:
+  bauen:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: krichel89/Wimmich
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      # Die Schritte bis zum Paket entsprechen dem Job "mac" in Wimmichs
+      # build.yml; Aenderungen dort hier nachziehen.
+      - name: Abhängigkeiten installieren
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller==6.22.0
+
+      - name: exiftool holen
+        run: |
+          set -euo pipefail
+          # Für den Mac ist das Quellarchiv richtig: reines Perl, und
+          # /usr/bin/perl gehört zu macOS.
+          v="$EXIFTOOL_VERSION"
+          mkdir -p build/exiftool
+          curl -L --fail --retry 3 --retry-delay 5 -o build/exiftool.tar.gz \
+            "https://sourceforge.net/projects/exiftool/files/Image-ExifTool-${v}.tar.gz/download"
+          tar -xzf build/exiftool.tar.gz -C build
+          cp -R "build/Image-ExifTool-${v}/exiftool" "build/Image-ExifTool-${v}/lib" \
+                "build/Image-ExifTool-${v}/README" build/exiftool/
+          test "$(/usr/bin/perl build/exiftool/exiftool -ver)" = "$v"
+
+      - name: Symbol
+        run: |
+          python werkzeug/mac_symbol.py build/Wimmich.iconset
+          iconutil -c icns build/Wimmich.iconset -o build/Wimmich.icns
+
+      - name: Bauen
+        run: |
+          set -euo pipefail
+          pyinstaller --noconfirm --clean --onedir --windowed \
+            --name Wimmich \
+            --icon build/Wimmich.icns \
+            --target-arch arm64 \
+            --osx-bundle-identifier io.github.krichel89.wimmich \
+            --add-data "build/exiftool:exiftool" \
+            --add-data "LICENSE:." \
+            --collect-all rawpy \
+            --hidden-import truststore \
+            --exclude-module tkinter \
+            --exclude-module matplotlib \
+            --exclude-module pytest \
+            --exclude-module IPython \
+            main.py
+          v=$(python -c "import wimmich; print(wimmich.__version__)")
+          python werkzeug/mac_info.py dist/Wimmich.app/Contents/Info.plist "$v"
+          find dist/Wimmich.app -path '*exiftool/exiftool' -type f -exec chmod 755 {} +
+          # Die geänderte Info.plist macht PyInstallers Behelfssignatur
+          # ungültig, und ohne gültige startet auf arm64 nichts.
+          codesign --force --deep --sign - dist/Wimmich.app
+          du -sh dist/Wimmich.app
+
+      - name: Zusammenpacken
+        run: |
+          python -c "import wimmich; print(wimmich.__version__)" > version.txt
+          ditto -c -k --keepParent dist/Wimmich.app unsigniert.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zwischenstand_unsigniert
+          path: |
+            unsigniert.zip
+            version.txt
+          retention-days: 1
+
+  signieren:
+    needs: bauen
+    runs-on: macos-15
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: zwischenstand_unsigniert
+          path: paket
+
+      - name: Auspacken
+        run: ditto -x -k paket/unsigniert.zip dist
+
+      - name: Signieren und beglaubigen
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+          MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        run: .github/scripts/wimmich_signieren.sh dist/Wimmich.app
+
+      # Der temporaere Schluesselbund ist hier schon geloescht.
+      - name: Signiertes Programm prüfen
+        run: |
+          set -euo pipefail
+          dist/Wimmich.app/Contents/MacOS/Wimmich --selbsttest
+          open dist/Wimmich.app
+          sleep 20
+          pgrep -x Wimmich
+          pkill -x Wimmich
+          codesign --verify --deep --strict dist/Wimmich.app
+          xcrun stapler validate dist/Wimmich.app
+
+      - name: Zusammenpacken
+        id: packen
+        run: |
+          v=$(tr -cd '0-9.' < paket/version.txt)
+          ditto -c -k --keepParent dist/Wimmich.app "Wimmich_${v}_Mac.zip"
+          shasum -a 256 "Wimmich_${v}_Mac.zip"
+          echo "paket=Wimmich_${v}_Mac.zip" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wimmich_Mac_signiert
+          path: ${{ steps.packen.outputs.paket }}
+          retention-days: 30
