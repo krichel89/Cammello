@@ -24,6 +24,11 @@ on:
         type: choice
         options: [macos-26, macos-15]
         default: macos-26
+      bau_runner:
+        description: "Mac zum Bauen (bei Engpass den anderen nehmen)"
+        type: choice
+        options: [macos-15-intel, macos-15]
+        default: macos-15-intel
 
 permissions:
   contents: read
@@ -32,7 +37,7 @@ jobs:
   bauen:
     # Wie in Doppelfinders build.yml: baut trotzdem fuer Apple-Prozessoren.
     # Nicht auf macos-26 bauen: das neuere SDK kann das Aussehen aendern.
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.bau_runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
