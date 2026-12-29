@@ -14,6 +14,11 @@ on:
         description: "Zweig, Tag oder Commit von Wimmich"
         type: string
         default: main
+      runner:
+        description: "Mac bei GitHub (bei Engpass den anderen nehmen)"
+        type: choice
+        options: [macos-15, macos-26]
+        default: macos-15
 
 permissions:
   contents: read
@@ -24,7 +29,7 @@ env:
 
 jobs:
   bauen:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -104,7 +109,7 @@ jobs:
 
   signieren:
     needs: bauen
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
