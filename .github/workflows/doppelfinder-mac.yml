@@ -1,0 +1,113 @@
+name: Doppelfinder fuer den Mac signieren
+
+# Baut Doppelfinder (krichel89/Doppelfinder) fuer Apple-Prozessoren, signiert
+# es mit den hier hinterlegten Geheimnissen und laesst es bei Apple
+# beglaubigen. Nur von Hand. Beruehrt weder Cammellos eigenen Bau (build.yml)
+# noch den Wimmich-Ablauf und legt keinen Release an; das Ergebnis haengt als
+# Artefakt am Lauf. Veroeffentlicht wird in Doppelfinder (veroeffentlichen.yml).
+#
+# Zwei Jobs mit Absicht: im ersten laeuft Code aus dem anderen Repository, und
+# der sieht keine Geheimnisse. Erst der zweite signiert.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Zweig, Tag oder Commit von Doppelfinder"
+        type: string
+        default: main
+      nummer:
+        description: "N der Version 0.1.N, z. B. 12"
+        type: string
+        required: true
+      runner:
+        description: "Mac zum Signieren (bei Engpass den anderen nehmen)"
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    # Wie in Doppelfinders build.yml: baut trotzdem fuer Apple-Prozessoren.
+    # Nicht auf macos-26 bauen: das neuere SDK kann das Aussehen aendern.
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: krichel89/Doppelfinder
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Bauen
+        env:
+          BUILD_NUMBER: ${{ inputs.nummer }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::nummer muss eine Zahl sein"; exit 1; }
+          bash build.sh
+          git rev-parse HEAD > commit.txt
+          ditto -c -k --keepParent build/Doppelfinder.app unsigniert.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zwischenstand_unsigniert
+          path: |
+            unsigniert.zip
+            commit.txt
+          retention-days: 1
+
+  signieren:
+    needs: bauen
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: zwischenstand_unsigniert
+          path: paket
+
+      - name: Auspacken
+        run: ditto -x -k paket/unsigniert.zip dist
+
+      - name: Signieren und beglaubigen
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+          MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        run: bash .github/scripts/doppelfinder_signieren.sh dist/Doppelfinder.app
+
+      # Der temporaere Schluesselbund ist hier schon geloescht.
+      - name: Signiertes Programm prüfen
+        run: |
+          set -euo pipefail
+          open dist/Doppelfinder.app
+          sleep 15
+          pgrep -x Doppelfinder
+          pkill -x Doppelfinder
+          codesign --verify --strict dist/Doppelfinder.app
+          xcrun stapler validate dist/Doppelfinder.app
+
+      - name: Zusammenpacken
+        run: |
+          set -euo pipefail
+          mkdir fertig
+          ditto -c -k --keepParent dist/Doppelfinder.app fertig/Doppelfinder.zip
+          cp paket/commit.txt fertig/commit.txt
+          echo "Version: $(plutil -extract CFBundleShortVersionString raw dist/Doppelfinder.app/Contents/Info.plist), Commit: $(cat fertig/commit.txt)"
+          (cd fertig && shasum -a 256 Doppelfinder.zip)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Doppelfinder_Mac_signiert
+          path: fertig/
+          retention-days: 30
